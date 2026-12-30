@@ -1,4 +1,10 @@
+import { win32 } from 'node:path';
 import { z } from 'zod';
+
+/** Manifests may come from elsewhere: no absolute, drive-qualified or UNC paths, and no "..". */
+function staysInFolder(path: string): boolean {
+  return win32.parse(path).root === '' && !path.split(/[\\/]/).includes('..');
+}
 
 export const phoneLabelSchema = z.object({
   /** ARPAbet without stress; null for an inserted sound. */
@@ -9,7 +15,7 @@ export const phoneLabelSchema = z.object({
 });
 
 export const entrySchema = z.object({
-  wav: z.string().min(1),
+  wav: z.string().min(1).refine(staysInFolder, 'wav must be a relative path inside the data folder'),
   text: z.string().min(1),
   speaker: z.string().min(1),
   split: z.enum(['calibration', 'test']),

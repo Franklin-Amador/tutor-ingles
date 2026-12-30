@@ -20,6 +20,19 @@ const textGrid = (words: string[], phones: string[]) =>
 
 const grid = textGrid(['', 'ship', 'school'], ['sil', 'SH', 'IH1,IY,s', 'P', 'sil,EH,a', 'S', 'K', 'UW1*', 'L,sil,d', 'ZH,err,s']);
 
+describe('manifest paths', () => {
+  const line = (wav: string) => JSON.stringify({ wav, text: 'hi', speaker: 'A', split: 'test', phones: [] });
+
+  it.each(['../x.wav', 'a/../../x.wav', 'a\\..\\..\\x.wav', '/x.wav', 'C:\\x.wav', 'C:x.wav', '\\\\host\\share\\x.wav', '//host/share/x.wav'])(
+    'rejects %s',
+    (wav) => expect(() => parseManifest(line(wav))).toThrow('inside the data folder'),
+  );
+
+  it('accepts paths inside the folder', () => {
+    expect(parseManifest(line('NJS/wav/arctic_a0001.wav'))).toHaveLength(1);
+  });
+});
+
 describe('L2-ARCTIC import', () => {
   it('reads annotated phones', () => {
     const tiers = parseTextGrid(grid);
