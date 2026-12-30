@@ -1,0 +1,15 @@
+{
+  "version": "2026-12-30.1",
+  "calibrated": false,
+  "shortContext": { "minWords": 3, "minPhones": 6 },
+  "comment": "Hand-picked conservative values, NOT calibrated on real speech. llr = ln P(confusion) - ln P(expected). gop = ln(evidence for expected / strongest competitor).",
+  "defaults": { "errorLlr": 4, "doubtLlr": -0.7, "gopError": -1.6, "gopDoubt": -0.7, "insertionMassMin": 0.6 },
+  "confusions": {
+    "deletion": { "errorLlr": 6 },
+    "final-deletion": { "errorLlr": 6 },
+    "final-stop-deletion": { "errorLlr": 9, "gopError": -3 },
+    "ed-deletion": { "errorLlr": 6, "gopError": -2.5 },
+    "s-ending-deletion": { "errorLlr": 6 },
+    "h-drop": { "errorLlr": 6 }
+  }
+}

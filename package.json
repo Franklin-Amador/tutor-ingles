@@ -1,0 +1,40 @@
+{
+  "name": "english-tutor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"tsx watch server/index.ts --dev\" \"vite\"",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "start": "node dist/server/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "models:download": "tsx scripts/download-models.ts",
+    "evaluate": "tsx scripts/evaluate.ts",
+    "import:l2arctic": "tsx scripts/import-l2arctic.ts",
+    "check:voices": "tsx scripts/check-voices.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "cmu-pronouncing-dictionary": "^3.0.0",
+    "hono": "^5.0.7",
+    "onnxruntime-node": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
