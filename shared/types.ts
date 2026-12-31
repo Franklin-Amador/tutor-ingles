@@ -9,6 +9,8 @@ export interface CandidateScore {
   /** Whether the second, frame-posterior signal also points to an error. */
   secondSignal: boolean;
   heard: string;
+  /** Set where this confusion is never reported as an error, whatever its scores. */
+  blocked?: true;
   /** The same candidate judged on the word alone; absent when that pass did not look at it. */
   crop?: { llr: number; secondSignal: boolean; gop: number };
 }

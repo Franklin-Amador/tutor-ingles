@@ -1,4 +1,4 @@
-# Estado del proyecto (30 de diciembre de 2026)
+# Estado del proyecto (31 de diciembre de 2026)
 
 Punto de partida para cualquier sesión nueva. Los detalles de uso y las mediciones completas están en `README.md`; las explicaciones sencillas, en `docs/explicaciones/`.
 
@@ -14,7 +14,7 @@ Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pron
 - **Etapa A**, pronunciación: en git (`2813f62`, `6ddc00d`).
 - **Etapa B**, conversación por voz, catálogo de modelos, medición con personas reales y cuaderno de Colab: construida, probada y en git (`9769104`).
 - Repositorio **público**: https://github.com/Franklin-Amador/tutor-ingles. No subir ahí modelos, corpus, audios ni datos personales.
-- Últimas comprobaciones: 236 pruebas, typecheck y comprobador del cuaderno correctos.
+- Últimas comprobaciones: 237 pruebas, typecheck y comprobador del cuaderno correctos.
 - La app se arranca con `npm run build` y `npm run start` (configuración `tutor`, puerto 8787). El micrófono no funciona en el navegador integrado: usar Edge o Chrome.
 
 ## Qué corrige hoy
@@ -41,23 +41,54 @@ Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pron
 - ONNX Runtime envía telemetría a Microsoft por defecto. Solo se carga desde `server/native.ts`, que la apaga; `npm run check:offline` lo comprueba.
 - Dos procesos no deben compartir archivo de salida ni caché.
 
-## Siguiente paso: exportar el modelo ya reentrenado
-**El entrenamiento largo (sección 11) terminó en Colab: no hay que repetirlo.** Hizo 11 épocas y paró solo; la mejor es la 8.
+## Reentrenamiento en Colab: RECHAZADO (31-12-2026)
+**La app sigue con el modelo de siempre.** Prueba única con los hablantes reservados, umbrales congelados de antemano (sin contar /θ/ en EpaDB, cuyas etiquetas no son fiables):
 
-- Está en el Drive del usuario, carpeta `reentrenamiento`: `best.pt` (el modelo) y `last.pt` (el avance). **No borrarlos ni cambiar la sección 1 del cuaderno.**
-- Detecta el 34,1 % de los errores en los hablantes apartados, con un 5 % de falsas alarmas. No es comparable con el 3,6 % de la app (se mide de otra forma) y es optimista: esos hablantes eligieron la época. Falta anotar las cifras de «Modelo sin tocar» de la sección 8.
-- Algo falló después y no se obtuvo el zip. **No se ha visto el error**: puede ser del cuaderno o un corte de Colab.
+| Reservados | Hoy: ciertas | Reentrenado: ciertas | Errores detectados |
+|---|---|---|---|
+| Total | 148/163 (91 %) | 268/327 (82 %) | 1,8 veces |
+| EpaDB (20 personas) | 115/129 (89 %) | 238/285 (84 %) | 2,1 veces |
+| L2-ARCTIC (ERMS, NJS) | 33/34 (97 %) | 30/42 (71 %) | 0,9 veces |
 
-Pasos completos: `docs/SIGUIENTES-PASOS.md`. En resumen: secciones 1 a 9 y 12 del cuaderno (solo la 12 si Colab sigue conectado) y, en la PC, `install`, `fit`, revisar `fit` y `test` una sola vez.
+- Incumple el 90 % de ciertas en total y en los dos corpus, y el doble de detección en total y en L2-ARCTIC. Falsas alarmas en /z/ bien dichas: 23/90 en EpaDB (límite 5 %).
+- Detecta más porque corrige más, pero se equivoca más: justo lo contrario de la prioridad del proyecto.
+- Los umbrales se ajustaron en la práctica con 8 personas (una sola de L2-ARCTIC; `spkr31` se rechaza entera por volumen bajo) y casi sin /z/ bien dichas en EpaDB (3), así que el ajuste no podía ver esas falsas alarmas.
+- **No reajustar este modelo mirando a los reservados.** Un modelo futuro necesita más personas apartadas y más /z/ correctas para ajustar, y atacar ship/sheep y v/b de otra forma. Resultado completo en `pronunciation-ft\result.json`.
+
+### Cómo se llegó hasta aquí
+Modelo instalado aparte en `%USERPROFILE%\english-models\pronunciation-ft`. Zip: SHA-256 `facd944128cd6ddf3656d5d96bb416fc1620412f545eed6e28f3a6586a2c0213`, época 8.
+
+| Métrica del cuaderno, 5 % de falsas alarmas | Sin tocar | Reentrenado (int8) |
+|---|---|---|
+| Hablantes apartados | 18,6 % | 33,6 % |
+| Frases apartadas | 19,5 % | 30,6 % |
+
+**Ajuste corregido.** El primer `fit` ignoraba las protecciones del evaluador (`blocked` en `decision.ts`) y descartaba reglas buenas. Ahora las tiene en cuenta; ni las protecciones ni los criterios han cambiado. `frozen.json` abre `z-s`, `s-ending-deletion`, `final-deletion`, `final-stop-deletion` y `deletion`. El anterior quedó en `frozen-v1-descartado.json`.
+
+| Hablantes apartados (cifra optimista: se ajustó con ellos) | Hoy | Primer ajuste | Ajuste corregido |
+|---|---|---|---|
+| Total | 59/60 ciertas | 113/117 | 146/152 |
+| EpaDB | 52/53 | 97/100 | 123/127 |
+| L2-ARCTIC | 7/7 | 16/17 | 23/25 |
+
+Comprobaciones más duras:
+- **Por turnos** (ajustar sin una persona y medir en ella): 139/158 ciertas (88 %); EpaDB 118/131, L2-ARCTIC 21/27.
+- **Frases apartadas**: EpaDB 21/24 (hoy 18/19), L2-ARCTIC 11/15 (hoy 11/13). Falsas alarmas de /z/ en EpaDB: 0/19.
+- **79 grabaciones de volumen muy bajo, amplificadas** (`spkr31` entera y 15 de `spkr29`; no entraron en el ajuste porque la app las rechaza): 11/12 ciertas, frente a 8/10 hoy.
+- Exigir 95 % al ajustar sube la cifra por turnos a 99/107, pero deja la detección en 1,7 veces la de hoy: no llegaría al doble. Reunir la segunda escucha de todas las palabras no cambia nada.
+
+Ya antes de la prueba el pronóstico era de rechazo. Ship/sheep (como mucho 43/59, 73 %) y v/b siguen sin resolverse.
+
+Para más adelante: la app rechaza grabaciones de volumen muy bajo que el modelo sí puede evaluar si se amplifican.
+
+Colab: el cuaderno antiguo agotó la RAM y luego falló con «El ONNX no coincide con PyTorch», una falsa alarma de causa desconocida (en un proceso aparte difiere 0,0003 como mucho). El cuaderno corregido exporta en procesos aparte; entero no se ha ejecutado en Colab, solo una celda equivalente.
 
 Reparto: apartados del entrenamiento para validar y ajustar, MBMPS y 8 hablantes de EpaDB (escritos en el cuaderno). Reservados para la prueba final, los 20 de EpaDB test más ERMS y NJS: no van a Colab y **se puntúan una sola vez**.
 
 Se acepta solo si, en total y en cada corpus: al menos 90 % de correcciones ciertas, como mucho 5 % de falsas alarmas por sonido activado y al menos el doble de detección que hoy. Si no, la app sigue como está. Conectar un modelo aceptado a la app todavía no está hecho.
 
-Riesgo conocido: el grupo para ajustar umbrales es pequeño; un buen modelo podría rechazarse por falta de casos.
-
 ## Pendiente después
-- Probar la conversación con la voz y el micrófono del usuario (solo se probó con voces sintéticas). La espera medida fue de 3 a 5 s; la meta era menos de 3.
+- Siguiente paso recomendado: probar la conversación con la voz y el micrófono del usuario (solo se probó con voces sintéticas). La espera medida fue de 3 a 5 s; la meta era menos de 3.
 - Etapa C: gramática y vocabulario en el resumen, evolución por sonido, pares mínimos, botón «esto lo dije bien», historial exportable.
 - Probar `setup.ps1`, `start.cmd` y modelos mayores en la otra PC (i5 7.ª gen, 16 GB, RX 460 de 2 GB).
 

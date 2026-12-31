@@ -135,7 +135,8 @@ export interface Rule {
 
 /**
  * For each confusion, the thresholds that find the most true errors on the held-out calibration
- * speakers while meeting the bar; confusions that cannot meet it get no rule.
+ * speakers while meeting the bar; confusions that cannot meet it get no rule. What the evaluator
+ * would never report (blocked) does not count as found.
  */
 export function fitRules(samples: readonly Tagged[], config: ScoringConfig): Record<string, Rule> {
   const ids = [...new Set(samples.flatMap((s) => s.phone.scores.candidates.map((c) => c.confusionId)))].sort();
@@ -148,7 +149,7 @@ export function fitRules(samples: readonly Tagged[], config: ScoringConfig): Rec
       for (let cropErrorLlr = 0; cropErrorLlr <= 12; cropErrorLlr++) {
         const t = { ...thresholdsFor(config, id), errorLlr, cropErrorLlr, cropSupportLlr: support };
         const fires = (s: Tagged) => {
-          const candidates = candidateOf(s, id);
+          const candidates = candidateOf(s, id).filter((c) => !c.blocked);
           const lean = Math.max(...candidates.map((c) => c.llr));
           return !s.shortContext && candidates.some((c) => errorMargin(c, t, lean) >= 0);
         };

@@ -17,6 +17,10 @@ def load_cells():
     code = [c for c in nb['cells'] if c['cell_type'] == 'code']
     for n, cell in enumerate(code):
         compile(''.join(cell['source']), f'celda de código {n}', 'exec')
+        for node in ast.walk(ast.parse(''.join(cell['source']))):  # the export steps are scripts kept in strings
+            if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '').endswith('_SCRIPT'):
+                script = {'source': [node.value.value]}
+                assert not undefined_names([script]), f'{node.targets[0].id}: {undefined_names([script])}'
         assert cell['outputs'] == [] and cell['execution_count'] is None, 'El cuaderno tiene salidas'
     space = {}
     for cell in code:

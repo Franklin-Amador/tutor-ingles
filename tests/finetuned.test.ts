@@ -99,6 +99,18 @@ describe('thresholds and acceptance', () => {
     expect(fitRules(mixed, config)).toEqual({});
   });
 
+  it('does not count on corrections the evaluator blocks', () => {
+    const blocked = (s: Tagged): Tagged => {
+      Object.assign(s.phone.scores.candidates[0]!, { blocked: true });
+      return s;
+    };
+    const correct = many(200, () => sample(false, 1));
+    expect(fitRules([...many(30, () => blocked(sample(true, 8))), ...correct], config)).toEqual({});
+    // False alarms that would be blocked must not raise the threshold either.
+    const alarms = many(30, () => blocked(sample(false, 8)));
+    expect(fitRules([...many(30, () => sample(true, 8)), ...alarms, ...correct], config)['z-s']).toBeDefined();
+  });
+
   it('confirms only what the evaluator really reported', () => {
     const good = [...many(20, () => sample(true, 8, 'l2arctic', 'error')), ...many(100, () => sample(false, 1))];
     expect(confirms(good, 'z-s')).toBe(true);

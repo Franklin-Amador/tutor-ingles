@@ -6,13 +6,13 @@ Ajusta el modelo de fonemas con lo que los expertos **oyeron** en hablantes de e
 
 ## Dónde nos quedamos
 
-El entrenamiento largo **ya terminó** (11 épocas, la mejor es la 8). Falta exportarlo con la sección 12 y probarlo en la PC. Sigue `docs/SIGUIENTES-PASOS.md`. El apartado 1 de abajo es solo para empezar desde cero.
+El primer modelo reentrenado se probó el 31 de diciembre de 2026 y **se rechazó**: solo el 82 % de sus correcciones eran ciertas. La app sigue con el modelo de siempre. Resultado en `docs/ESTADO.md`.
 
 ## 1. En Google Colab, desde cero (con tu cuenta)
 
 1. Comprueba que las condiciones de EpaDB que aceptaste permiten entrenar con una copia en tu Drive.
 2. Crea la carpeta `reentrenamiento` en la raíz de tu Drive y sube **solo** `train-00000-of-00001.parquet` (no el de test).
-3. Abre `colab/reentrenar_pronunciacion.ipynb` en Colab, elige GPU T4 y sigue las celdas. Haz la prueba rápida antes del entrenamiento largo.
+3. Abre `colab/reentrenar_pronunciacion.ipynb` en Colab, elige GPU T4, pon `EXPORT_ONLY = False` en la sección 1 y sigue las celdas. Haz la prueba rápida antes del entrenamiento largo.
 4. Descarga `modelo_pronunciacion.zip` sin descomprimirlo y apunta la huella que imprime.
 
 ## 2. En tu PC

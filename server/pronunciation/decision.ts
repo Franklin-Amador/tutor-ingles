@@ -50,16 +50,18 @@ export function decidePhone(
   }
   const margin = (c: ScoredCandidate) =>
     errorMargin(c, thresholdsFor(config, c.candidate.rule.id), support.get(c.candidate.rule.id));
-  const failing = scored.candidates
-    .filter((c) => canAccuse(config, c.candidate.rule.id) && margin(c) >= 0)
-    .filter((c) => !scored.nearWildcard)
+  /** Places where a confusion is never an error, whatever its scores. */
+  const blocked = ({ candidate: { rule } }: ScoredCandidate): boolean =>
+    scored.nearWildcard ||
     // "r" is the consonant of a merged vowel+R unit, not its vowel.
-    .filter((c) => !(weakVowel && c.candidate.rule.kind === 'substitution' && c.candidate.rule.id !== 'r'))
-    .filter((c) => !(scored.mergesWithNext && c.candidate.rule.kind === 'deletion'))
+    (weakVowel && rule.kind === 'substitution' && rule.id !== 'r') ||
+    (scored.mergesWithNext && rule.kind === 'deletion') ||
     // Voicing that follows the next consonant is normal connected speech ("please sit").
-    .filter((c) => !(c.candidate.rule.id === 'z-s' && scored.nextOnset === 'voiceless'))
-    .filter((c) => !(c.candidate.rule.id === 's-z' && scored.nextOnset === 'voiced'))
-    .filter((c) => !(scored.nextStartsWithConsonant && CAPPED_BEFORE_CONSONANT.has(c.candidate.rule.id)))
+    (rule.id === 'z-s' && scored.nextOnset === 'voiceless') ||
+    (rule.id === 's-z' && scored.nextOnset === 'voiced') ||
+    (scored.nextStartsWithConsonant && CAPPED_BEFORE_CONSONANT.has(rule.id));
+  const failing = scored.candidates
+    .filter((c) => canAccuse(config, c.candidate.rule.id) && margin(c) >= 0 && !blocked(c))
     .sort((a, b) => margin(b) - margin(a))[0];
   const doubtful =
     scored.candidates.some((c) => {
@@ -86,6 +88,7 @@ export function decidePhone(
         llr: round(c.llr),
         secondSignal: c.secondSignal,
         heard: toIpa(vocab, c.candidate.tokens),
+        ...(blocked(c) ? { blocked: true as const } : {}),
         ...(c.crop ? { crop: { llr: round(c.crop.llr), secondSignal: c.crop.secondSignal, gop: round(c.crop.gop) } } : {}),
       })),
     },

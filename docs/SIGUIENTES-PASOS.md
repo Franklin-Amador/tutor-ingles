@@ -2,6 +2,8 @@
 
 Escrito el 30 de diciembre de 2026. El estado general está en `docs/ESTADO.md`.
 
+> **Terminado el 31 de diciembre: el modelo se rechazó en la prueba final y la app no cambia.** Resultado en `docs/ESTADO.md`. Lo de abajo queda como guía para un modelo futuro.
+
 ## Dónde nos quedamos
 
 **El entrenamiento largo (sección 11 del cuaderno) ya terminó. No hay que repetirlo.**
@@ -9,16 +11,17 @@ Escrito el 30 de diciembre de 2026. El estado general está en `docs/ESTADO.md`.
 - Hizo 11 épocas y paró solo. La mejor fue la 8.
 - El modelo está en Drive, carpeta `reentrenamiento`, archivo `best.pt`. El avance está en `last.pt`.
 - En los hablantes apartados detecta el 34,1 % de los errores, con un 5 % de falsas alarmas. No se puede comparar con el 3,6 % de la app, que se mide de otra forma. Además es una cifra optimista, porque esos mismos hablantes sirvieron para elegir la época.
-- Algo falló después y no se obtuvo el zip. **Todavía no se ha visto el error**, así que no se sabe si es del cuaderno o un corte de Colab.
+- No se obtuvo el zip porque el proceso agotó la RAM de Colab (lo contó el usuario; el error no se guardó).
+- El 31 de diciembre se corrigió el cuaderno: la exportación va por pasos, cada uno en un proceso aparte que libera su memoria. **Está sin probar en Colab.**
 
-**No borres nada de la carpeta `reentrenamiento` ni cambies la sección 1 del cuaderno** hasta terminar la prueba final.
+**No borres nada de la carpeta `reentrenamiento` ni cambies `CONFIG` en la sección 1 del cuaderno** hasta terminar la prueba final.
 
 ## Parte 1: en Colab
 
 1. Mira en la carpeta `reentrenamiento` de Drive si hay un `modelo_pronunciacion.zip`. Si está, el modelo llegó a exportarse: descárgalo y pasa a la parte 2. Si no tienes la huella que imprimió la sección 12, lee la nota del final.
-2. Abre `training/colab/reentrenar_pronunciacion.ipynb` en [Colab](https://colab.research.google.com) y elige GPU T4.
-3. Ejecuta las secciones 1 a 9, en orden. Se repite una descarga de unos 6,5 GB, pero en Colab, no en la PC.
-4. **Sáltate la 10 y la 11** y ejecuta la 12. Si Colab seguía conectado desde el entrenamiento, basta con la 12. Puede parecer parada, porque mide el modelo sin usar la gráfica.
+2. Sube otra vez `training/colab/reentrenar_pronunciacion.ipynb` a [Colab](https://colab.research.google.com): la copia que tenías allí es la antigua. No hace falta GPU. En la sección 1, `EXPORT_ONLY` ya está en `True`; déjalo así.
+3. Ejecuta las secciones 1 a 9, en orden. Con `EXPORT_ONLY` solo se descargan los dos hablantes de español de L2-ARCTIC y el modelo base, en Colab, no en la PC. La sección 7 debe decir `entrenamiento 1279 · validación: hablantes 658, frases 226`; el 1279 es menor que en el entrenamiento real y es normal.
+4. **Sáltate la 10 y la 11** y ejecuta la 12. Muestra cuatro pasos con la RAM libre y después mide 884 grabaciones sin usar la gráfica; avisa cada 50.
 5. Copia las líneas «Modelo sin tocar» (sección 8), «Modelo exportado (int8)» y «Huella del zip» (sección 12).
 6. Guarda `modelo_pronunciacion.zip` sin descomprimir.
 
