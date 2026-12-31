@@ -4,7 +4,11 @@ Ajusta el modelo de fonemas con lo que los expertos **oyeron** en hablantes de e
 
 **Licencias:** EpaDB y L2-ARCTIC son CC BY-NC 4.0: uso personal y no comercial. No publiques el modelo ni subas datos a git.
 
-## 1. En Google Colab (con tu cuenta)
+## Dónde nos quedamos
+
+El entrenamiento largo **ya terminó** (11 épocas, la mejor es la 8). Falta exportarlo con la sección 12 y probarlo en la PC. Sigue `docs/SIGUIENTES-PASOS.md`. El apartado 1 de abajo es solo para empezar desde cero.
+
+## 1. En Google Colab, desde cero (con tu cuenta)
 
 1. Comprueba que las condiciones de EpaDB que aceptaste permiten entrenar con una copia en tu Drive.
 2. Crea la carpeta `reentrenamiento` en la raíz de tu Drive y sube **solo** `train-00000-of-00001.parquet` (no el de test).

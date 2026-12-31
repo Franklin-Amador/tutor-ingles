@@ -12,7 +12,8 @@ Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pron
 
 ## Qué está hecho
 - **Etapa A**, pronunciación: en git (`2813f62`, `6ddc00d`).
-- **Etapa B**, conversación por voz, catálogo de modelos, medición con personas reales y cuaderno de Colab: construida y probada, **sin commit**. No descartar cambios ni crear un worktree desde HEAD: faltaría casi todo.
+- **Etapa B**, conversación por voz, catálogo de modelos, medición con personas reales y cuaderno de Colab: construida, probada y en git (`9769104`).
+- Repositorio **público**: https://github.com/Franklin-Amador/tutor-ingles. No subir ahí modelos, corpus, audios ni datos personales.
 - Últimas comprobaciones: 236 pruebas, typecheck y comprobador del cuaderno correctos.
 - La app se arranca con `npm run build` y `npm run start` (configuración `tutor`, puerto 8787). El micrófono no funciona en el navegador integrado: usar Edge o Chrome.
 
@@ -40,17 +41,14 @@ Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pron
 - ONNX Runtime envía telemetría a Microsoft por defecto. Solo se carga desde `server/native.ts`, que la apaga; `npm run check:offline` lo comprueba.
 - Dos procesos no deben compartir archivo de salida ni caché.
 
-## Siguiente paso: reentrenar en Colab (web)
-Decidido con el usuario: se hace en colab.research.google.com, no en local (esta PC no tiene gráfica NVIDIA y solo 7,4 GB de RAM).
+## Siguiente paso: exportar el modelo ya reentrenado
+**El entrenamiento largo (sección 11) terminó en Colab: no hay que repetirlo.** Hizo 11 épocas y paró solo; la mejor es la 8.
 
-Cuaderno: `training/colab/reentrenar_pronunciacion.ipynb`. Pasos: `training/README.md`. **El código de entrenamiento y exportación nunca se ha ejecutado**; la sección 10 es la prueba rápida.
+- Está en el Drive del usuario, carpeta `reentrenamiento`: `best.pt` (el modelo) y `last.pt` (el avance). **No borrarlos ni cambiar la sección 1 del cuaderno.**
+- Detecta el 34,1 % de los errores en los hablantes apartados, con un 5 % de falsas alarmas. No es comparable con el 3,6 % de la app (se mide de otra forma) y es optimista: esos hablantes eligieron la época. Falta anotar las cifras de «Modelo sin tocar» de la sección 8.
+- Algo falló después y no se obtuvo el zip. **No se ha visto el error**: puede ser del cuaderno o un corte de Colab.
 
-1. El usuario revisa que las condiciones de EpaDB permitan una copia en su Drive privado y entrenar con ella.
-2. Carpeta `reentrenamiento` en la raíz de Drive, con solo `train-00000-of-00001.parquet` (162 306 646 bytes, está en Descargas). **Nunca el de test.** Al menos 8 GB libres.
-3. Subir el cuaderno a Colab, GPU T4, secciones 1 a 10. Si la 10 dice «Prueba rápida correcta», la 11 (larga). Si falla, el usuario pega el error y se corrige el cuaderno.
-4. Si la sesión se corta: secciones 1 a 9 y luego la 11; continúa desde Drive.
-5. Sección 12: descarga `modelo_pronunciacion.zip` e imprime su huella.
-6. En la PC: `npm run finetuned -- install --zip <zip> --sha256 <huella>`, luego `-- fit`, luego `-- test`.
+Pasos completos: `docs/SIGUIENTES-PASOS.md`. En resumen: secciones 1 a 9 y 12 del cuaderno (solo la 12 si Colab sigue conectado) y, en la PC, `install`, `fit`, revisar `fit` y `test` una sola vez.
 
 Reparto: apartados del entrenamiento para validar y ajustar, MBMPS y 8 hablantes de EpaDB (escritos en el cuaderno). Reservados para la prueba final, los 20 de EpaDB test más ERMS y NJS: no van a Colab y **se puntúan una sola vez**.
 
@@ -64,7 +62,7 @@ Riesgo conocido: el grupo para ajustar umbrales es pequeño; un buen modelo podr
 - Probar `setup.ps1`, `start.cmd` y modelos mayores en la otra PC (i5 7.ª gen, 16 GB, RX 460 de 2 GB).
 
 ## Dónde está cada cosa (fuera del proyecto)
-- `C:\Users\joela\english-models`: modelos. `downloads\` guarda los originales.
-- `C:\Users\joela\english-data\l2arctic` y `\epadb`: corpus, `manifest.jsonl` y cachés. Licencia CC BY-NC 4.0, uso no comercial.
-- `C:\Users\joela\english-data\second-opinion`: experimento rechazado.
-- `C:\Users\joela\english-data\herramientas`: guiones de prueba. `talk.mjs` simula una charla hablada; `stt.mts`, `conv.mts` y `convrep.py` miden la charla con transcripción real. Tienen rutas de una sesión anterior que hay que ajustar.
+- `%USERPROFILE%\english-models`: modelos. `downloads\` guarda los originales.
+- `%USERPROFILE%\english-data\l2arctic` y `\epadb`: corpus, `manifest.jsonl` y cachés. Licencia CC BY-NC 4.0, uso no comercial.
+- `%USERPROFILE%\english-data\second-opinion`: experimento rechazado.
+- `%USERPROFILE%\english-data\herramientas`: guiones de prueba. `talk.mjs` simula una charla hablada; `stt.mts`, `conv.mts` y `convrep.py` miden la charla con transcripción real. Tienen rutas de una sesión anterior que hay que ajustar.

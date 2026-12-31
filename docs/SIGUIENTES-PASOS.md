@@ -1,6 +1,6 @@
 # Siguientes pasos: del modelo reentrenado a la prueba final
 
-Escrito el 30 de diciembre de 2026. Es más reciente que `docs/ESTADO.md` y `training/README.md`: donde no coincidan sobre Colab, vale este archivo.
+Escrito el 30 de diciembre de 2026. El estado general está en `docs/ESTADO.md`.
 
 ## Dónde nos quedamos
 
