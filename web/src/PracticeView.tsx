@@ -8,6 +8,7 @@ import { Target } from './Target';
 import { ModelAudio } from './ModelAudio';
 import { Reliability } from './Reliability';
 import { micMessage } from './micError';
+import { Icon } from './Icon';
 
 export function Practice({ start }: { start: PracticeItem | null }) {
   const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -142,10 +143,12 @@ export function Practice({ start }: { start: PracticeItem | null }) {
         <h2 id="record-title">2. Grábate</h2>
         <div className="row">
           {phase === 'recording' ? (
-            <button type="button" className="primary" onClick={() => void stop()}>■ Parar</button>
+            <button type="button" className="primary" onClick={() => void stop()}>
+              <Icon name="stop" /> Parar
+            </button>
           ) : (
             <button type="button" className="primary" disabled={busy} onClick={() => void record()}>
-              ● {result ? 'Repetir' : 'Grabar'}
+              <Icon name="mic" /> {result ? 'Repetir' : 'Grabar'}
             </button>
           )}
           <label htmlFor="level">Nivel</label>
@@ -154,18 +157,20 @@ export function Practice({ start }: { start: PracticeItem | null }) {
         <label htmlFor="file">O carga un WAV (mono, 16 bits)</label>
         <input id="file" type="file" accept=".wav,audio/wav" disabled={busy} onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ''; }} />
         <div className="row">
-          <button type="button" disabled={!audio || busy} onClick={() => audio && play(audio)}>▶ Escuchar mi audio</button>
+          <button type="button" disabled={!audio || busy} onClick={() => audio && play(audio)}>
+            <Icon name="play" /> Escuchar mi audio
+          </button>
           <button type="button" className="primary" disabled={!audio || busy || !text.trim() || !status?.ready} onClick={() => void send()}>
             Evaluar
           </button>
         </div>
-        <p role="status">
+        <p className={phase === 'starting' || phase === 'sending' ? 'loading' : undefined} role="status">
           {phase === 'starting' && 'Abriendo el micrófono…'}
           {phase === 'recording' && 'Grabando… pulsa Parar al terminar.'}
           {phase === 'sending' && 'Analizando…'}
           {phase === 'idle' && audio && `Audio listo (${(audio.length / LIMITS.sampleRate).toFixed(1)} s).`}
         </p>
-        {message && <p className="banner missing" role="alert">{message}</p>}
+        {message && <p className="banner error" role="alert">{message}</p>}
       </section>
 
       <div aria-live="polite">

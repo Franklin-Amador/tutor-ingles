@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createApp } from '../server/app.js';
-import { createServices } from '../server/context.js';
+import { createServices, type Services } from '../server/context.js';
 import { DEFAULT_SETTINGS, createStore } from '../server/store.js';
 import type { ModelsResponse, ServerMessage } from '../shared/tutor.js';
 
@@ -14,10 +14,11 @@ let directory = '';
 let server: ReturnType<typeof serve>;
 let port = 0;
 let app: ReturnType<typeof createApp>;
+let services: Services;
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), 'tutor-server-'));
-  const services = createServices({ simulated: true, dataDirectory: directory, modelsDirectory: join(directory, 'models') });
+  services = createServices({ simulated: true, dataDirectory: directory, modelsDirectory: join(directory, 'models') });
   // The port is only known after listening, so reserve one first.
   const { createServer } = await import('node:net');
   port = await new Promise<number>((done) => {
@@ -116,5 +117,23 @@ describe('stage B api', () => {
     const res = await post('/api/tts', { text: 'I saw a ship' });
     expect(res.headers.get('content-type')).toBe('audio/wav');
     expect((await post('/api/tts', { text: 'x'.repeat(400) })).status).toBe(400);
+  });
+
+  it('speaks slower when asked', async () => {
+    const synthesize = vi.spyOn(services.engines.speech(), 'synthesize');
+    const speedFor = async (body: object) => {
+      expect((await post('/api/tts', { text: 'I saw a ship', ...body })).status).toBe(200);
+      return synthesize.mock.lastCall![2];
+    };
+    const { speed } = services.store.settings();
+    expect(await speedFor({})).toBe(speed);
+    expect(await speedFor({ slow: false })).toBe(speed);
+    expect(await speedFor({ slow: true })).toBeCloseTo(speed * 0.7);
+    services.store.saveSettings({ ...services.store.settings(), speed: 0.6 });
+    expect(await speedFor({ slow: true })).toBe(0.5);
+    services.store.saveSettings({ ...services.store.settings(), speed });
+    expect((await post('/api/tts', { text: 'I saw a ship', slow: 'yes' })).status).toBe(400);
+    expect((await post('/api/tts', { text: 'I saw a ship', speed: 2 })).status).toBe(400);
+    synthesize.mockRestore();
   });
 });

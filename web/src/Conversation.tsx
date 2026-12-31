@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CONVERSATION, type PracticeState, type Settings, type TutorStatus } from '../../shared/tutor';
 import { getStatus, getTutor } from './api';
 import { play } from './audio';
+import { Icon, type IconName } from './Icon';
 import { ModelAudio } from './ModelAudio';
 import { Reliability } from './Reliability';
 import type { PracticeItem } from './practice';
@@ -12,11 +13,12 @@ import { STATUS, WordDetails } from './Words';
 const PHASES: Record<Phase, string> = {
   off: 'Sin conversación',
   connecting: 'Cargando los modelos…',
-  listening: '🎙 Escuchando: habla cuando quieras',
-  thinking: '💭 Pensando…',
-  speaking: '🔊 Hablando (Espacio para interrumpir)',
-  repeat: '🔁 Repite la frase',
+  listening: 'Escuchando: habla cuando quieras',
+  thinking: 'Pensando…',
+  speaking: 'Hablando (Espacio para interrumpir)',
+  repeat: 'Repite la frase',
 };
+const PHASE_ICONS: Partial<Record<Phase, IconName>> = { listening: 'mic', thinking: 'dots', speaking: 'speaker', repeat: 'repeat' };
 
 const RESULTS: Record<PracticeState, string> = {
   conseguido: '✓ Esta vez no detecté el error',
@@ -67,10 +69,14 @@ function Turn({ bubble, showColours, name }: { bubble: Bubble; showColours: bool
       )}
       <div className="row">
         {user && audio && (
-          <button type="button" onClick={() => play(audio)}>▶ Mi audio</button>
+          <button type="button" onClick={() => play(audio)}>
+            <Icon name="play" /> Mi audio
+          </button>
         )}
         {!user && !!bubble.audio?.length && (
-          <button type="button" onClick={() => playClips(bubble.audio!)}>▶ Repetir</button>
+          <button type="button" onClick={() => playClips(bubble.audio!)}>
+            <Icon name="play" /> Repetir
+          </button>
         )}
         {user && bubble.main && showColours && <ModelAudio text={bubble.text} />}
       </div>
@@ -157,12 +163,16 @@ export function Conversation({ tutor, visible, onModels, onPractise }: Props) {
             <Turn key={b.key} bubble={b} showColours={showColours} name={name} />
           ))}
         </ol>
+        {talk.bubbles.length === 0 && <p className="empty">Aquí aparecerá la conversación.</p>}
         <div ref={end} />
         {talk.notices.map((n) => <p key={n} className="notice">{n}</p>)}
-        {talk.error && <p className="banner missing" role="alert">{talk.error}</p>}
-        {talk.micError && <p className="banner missing" role="alert">{talk.micError}</p>}
+        {talk.error && <p className="banner error" role="alert">{talk.error}</p>}
+        {talk.micError && <p className="banner error" role="alert">{talk.micError}</p>}
 
-        <p className={`state ${phase}`} role="status">{PHASES[phase]}</p>
+        <p className={`state ${phase}${phase === 'connecting' ? ' loading' : ''}`} role="status">
+          {PHASE_ICONS[phase] && <Icon name={PHASE_ICONS[phase]} />}
+          {PHASES[phase]}
+        </p>
         {phase === 'repeat' && talk.repeat && (
           <div className="correction main">
             <p>Repite en voz alta:</p>
@@ -178,7 +188,7 @@ export function Conversation({ tutor, visible, onModels, onPractise }: Props) {
         <div className="row">
           {phase === 'off' ? (
             <button type="button" className="primary" disabled={!tutor || missing.length > 0} onClick={() => void talk.start()}>
-              ● Empezar conversación
+              <Icon name="mic" /> Empezar conversación
             </button>
           ) : (
             <>
@@ -186,7 +196,7 @@ export function Conversation({ tutor, visible, onModels, onPractise }: Props) {
                 He terminado
               </button>
               <button type="button" disabled={phase !== 'speaking' && phase !== 'thinking'} onClick={interrupt}>
-                ✋ Interrumpir
+                <Icon name="hand" /> Interrumpir
               </button>
               <button type="button" disabled={!active} onClick={() => talk.send({ type: 'finish' })}>
                 Terminar y ver resumen
@@ -223,7 +233,7 @@ export function Conversation({ tutor, visible, onModels, onPractise }: Props) {
                   <div className="row">
                     <ModelAudio text={item.chunk} />
                     <button type="button" onClick={() => onPractise({ text: item.chunk, focus: item.word })}>
-                      🔁 Repetir «{item.chunk}»
+                      <Icon name="repeat" /> <span>Repetir «<span lang="en">{item.chunk}</span>»</span>
                     </button>
                   </div>
                 </li>

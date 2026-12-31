@@ -1,29 +1,118 @@
-# Tutor de inglés hablado (etapas A y B)
+# Tutor de inglés hablado
 
 Conversa en inglés con un tutor por voz y recibe correcciones de pronunciación sonido a sonido,
 **100 % sin conexión**: el audio no sale de tu ordenador ni se guarda en disco. Internet solo se usa
 para descargar los modelos, y solo cuando tú lo confirmas. El servidor escucha únicamente en
 `127.0.0.1`.
 
-**Telemetría, dicho claro:** `onnxruntime` (la biblioteca de Microsoft que ejecuta el modelo de
+## Estado actual (31 de diciembre de 2026)
+
+| Apartado | Estado |
+|---|---|
+| Conversar | Funciona. Probado con voces sintéticas; falta probarlo a fondo con una voz real |
+| Practicar | Funciona. Corrige con cierta fiabilidad tres errores; los demás, como mucho, son dudas |
+| Escucha | Funciona. 60 frases en tres niveles |
+| Modelos | Funciona. Descarga, elección y medición |
+| Modelo de pronunciación reentrenado | **Rechazado**: 82 % de correcciones ciertas, frente al 91 % del actual. No se usa |
+| Gramática, evolución por sonido, historial | Sin hacer |
+
+Detalles y siguientes pasos: [docs/ESTADO.md](docs/ESTADO.md).
+
+## Guía paso a paso
+
+### 1. Instalar (solo la primera vez)
+
+Necesitas Windows 10 u 11, 8 GB de RAM y unos 5 GB libres en el disco.
+
+1. Instala [Node.js](https://nodejs.org) 22.12 o superior.
+2. Descarga el proyecto: en GitHub, **Code → Download ZIP**, y descomprímelo. O con Git:
+
+   ```powershell
+   git clone https://github.com/Franklin-Amador/tutor-ingles.git
+   ```
+
+3. Abre PowerShell **dentro de la carpeta del proyecto** y ejecuta:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+
+   Comprueba Node, instala lo necesario, compila y dice qué modelos convienen a tu PC. Al final
+   pregunta si quieres medirlos: la primera vez responde `N`, porque aún no hay ninguno instalado.
+
+### 2. Abrir la aplicación
+
+1. Haz doble clic en `start.cmd`. Se abre el navegador en http://127.0.0.1:8787. Usa Edge o Chrome.
+2. Deja abierta la ventana negra mientras uses el tutor. **Para cerrar la aplicación, cierra esa ventana.**
+
+### 3. Descargar los modelos (solo la primera vez, con internet)
+
+1. Entra en **Modelos**.
+2. En cada uno de estos, pulsa **Descargar…** y confirma. Va uno detrás de otro; en total son unos 1,9 GB.
+
+   | Sección en la pantalla | Modelo | Descarga |
+   |---|---|---|
+   | Evaluación de pronunciación | wav2vec2 | 359 MB |
+   | Modelo de conversación | Qwen3.5 2B (o 0.8B, 533 MB, si tienes poca memoria) | 1281 MB |
+   | Programa que ejecuta el modelo | llama.cpp (Vulkan) | 31 MB |
+   | Voz a texto | NeMo Parakeet | 104 MB |
+   | Voz del tutor | Supertonic 3 | 129 MB |
+   | Detector de voz | Silero VAD | 1 MB |
+
+3. Cuando todos digan «Instalado», ya puedes desconectar internet.
+
+Para **Escucha** basta la voz del tutor. Para **Practicar** basta wav2vec2, y la voz si quieres oír el modelo.
+
+### 4. Conversar
+
+1. Cierra programas que no uses y ponte auriculares.
+2. En **Conversar**, abre «Ajustes de la conversación» y elige nivel, tema y cuándo quieres las correcciones.
+3. Pulsa **Empezar conversación** y permite el micrófono. La carga tarda unos segundos.
+4. Habla cuando ponga «Escuchando». Tu turno termina al callarte o con **He terminado**. También puedes escribir.
+5. Si te pide repetir algo, repítelo o pulsa **Saltar**. Para cortar al tutor, **Interrumpir** o la barra espaciadora.
+6. Acaba con **Terminar y ver resumen**.
+
+### 5. Practicar la pronunciación
+
+1. En **Practicar**, elige una frase o escribe la tuya (mejor de 3 palabras o más).
+2. Pulsa **Escuchar modelo** para oírla.
+3. Pulsa **Grabar**, léela y pulsa **Parar**.
+4. Pulsa **Evaluar**. Toca cada palabra para ver sus sonidos.
+
+Que no marque nada no significa que esté bien dicho: se le escapan la mayoría de los errores.
+
+### 6. Entrenar el oído
+
+1. En **Escucha**, elige el nivel y pulsa **Escuchar**. Si va rápido, **Más despacio**.
+2. Escribe lo que has oído y pulsa **Comprobar** o Intro.
+3. Mira qué acertaste, qué falta, qué sobra y qué cambió, y pulsa **Otra frase**.
+
+### Si algo no funciona
+
+| Qué pasa | Qué hacer |
+|---|---|
+| `start.cmd` dice «Falta compilar» | Ejecuta `setup.ps1` (paso 1) |
+| La página no abre | Comprueba que la ventana negra sigue abierta |
+| «Falta instalar la voz» o «todavía falta…» | Descarga lo que falte en **Modelos** (paso 3) |
+| No oye el micrófono | Permítelo en el icono junto a la barra de direcciones y mira la barra «Nivel» |
+| Avisa de poca memoria o va lento | Cierra programas o elige el modelo de conversación 0.8B |
+| Has actualizado el proyecto | Vuelve a ejecutar `setup.ps1` |
+
+## Arranque manual y desarrollo
+
+A mano: `npm install`, `npm run build`, `npm start` (http://127.0.0.1:8787). Para desarrollar:
+`npm run dev` y abre http://127.0.0.1:5173. Comprobaciones: `npm test`,
+`npm run typecheck`, `npm run build` y `npm run check:offline`.
+
+## Privacidad y telemetría
+
+`onnxruntime` (la biblioteca de Microsoft que ejecuta el modelo de
 pronunciación) trae en Windows la telemetría **activada** y abre conexiones HTTPS a servidores de
 Microsoft ([documento oficial](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)).
 Esta aplicación la desactiva (`ORT_DISABLE_TELEMETRY=1`) antes de cargar la biblioteca, también en sus
 procesos hijos (`server/native.ts`). `npm run check:offline` lo comprueba: ejecuta una evaluación y un
 turno de conversación reales y falla si algún proceso de la aplicación tiene una conexión fuera de
 este PC. Ejecútalo después de actualizar dependencias.
-
-## Instalar y ejecutar
-
-Necesitas Windows 10/11 y Node 22.12 o superior.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\setup.ps1   # comprueba Node, instala, compila y recomienda modelos
-.\start.cmd                                            # arranca y abre el navegador; al cerrar la ventana se libera todo
-```
-
-A mano: `npm install`, `npm run build`, `npm start` (http://127.0.0.1:8787). Para desarrollar:
-`npm run dev` y abre http://127.0.0.1:5173. Comprobaciones: `npm test` y `npm run typecheck`.
 
 ## Modelos
 
@@ -122,6 +211,22 @@ ella, es la corrección principal. Los pares mínimos comparten frase («I saw a
 
 Con menos de 3 palabras o menos de 6 sonidos (`shortContext` en `config/scoring.json`) **nunca se
 marca un error**, solo «posible, sin confirmar»: con palabras sueltas el modelo se equivoca demasiado.
+
+## Escucha
+
+La voz del tutor lee una frase en inglés; tú la escribes y pulsas «Comprobar» (o Intro). El texto no
+aparece hasta entonces. Puedes volver a oírla las veces que quieras, también «Más despacio» (la misma
+voz al 70 % de la velocidad elegida en los ajustes). Hay 60 frases propias en tres niveles, en
+`web/src/phrases.ts`. Solo necesita la voz instalada; si falta, la pantalla dice cómo ponerla. No usa
+el micrófono.
+
+El resultado va palabra por palabra: acertada, falta, sobra o cambiada. No cuentan las mayúsculas, la
+puntuación, los apóstrofos, los espacios ni las contracciones equivalentes («I'm» / «I am»), y vale
+«7» por «seven». Como los espacios y apóstrofos no cuentan, tampoco distingue «its» de «it's» ni
+«every day» de «everyday».
+
+Si añades frases: `'s` solo como «is» (o «let's») y `'d` solo como «would», sin nombres propios ni
+cifras. `tests/phrases.test.ts` lo comprueba.
 
 ## Segunda pasada: la palabra sola
 

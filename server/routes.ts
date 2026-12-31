@@ -13,7 +13,10 @@ import { settingsSchema } from './store.js';
 
 const idBody = z.strictObject({ id: z.string().max(60) });
 const downloadBody = idBody.extend({ confirm: z.literal(true, { error: 'Falta la confirmación.' }) });
-const ttsBody = z.strictObject({ text: z.string().trim().min(1).max(LIMITS.maxTextLength) });
+const ttsBody = z.strictObject({
+  text: z.string().trim().min(1).max(LIMITS.maxTextLength),
+  slow: z.boolean().optional(),
+});
 
 export function stageRoutes(services: Services): Hono {
   const { catalog, base, store, engines, downloads, conversation } = services;
@@ -111,7 +114,8 @@ export function stageRoutes(services: Services): Hono {
     }
     try {
       const { voice, speed } = store.settings();
-      const audio = await engines.speech().synthesize(request.text, voice, speed);
+      const rate = request.slow ? Math.max(0.5, speed * 0.7) : speed;
+      const audio = await engines.speech().synthesize(request.text, voice, rate);
       engines.touch();
       return c.body(encodeWav(audio.samples, audio.sampleRate), 200, { 'content-type': 'audio/wav' });
     } catch (error) {

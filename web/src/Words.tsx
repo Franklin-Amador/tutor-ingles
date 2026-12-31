@@ -1,5 +1,6 @@
 import type { PhoneResult, WordResult, WordStatus } from '../../shared/types';
 import { play } from './audio';
+import { Icon } from './Icon';
 import { ModelAudio } from './ModelAudio';
 
 /** Symbol and text always accompany the colour. */
@@ -28,14 +29,14 @@ export function heardText(phone: PhoneResult) {
 export function WordDetails({ word, audio }: { word: WordResult; audio: Float32Array | null }) {
   return (
     <>
-      <h3>Sonidos de «{word.text}»</h3>
+      <h3>Sonidos de «<span lang="en">{word.text}</span>»</h3>
       {word.phones.length === 0 ? (
         <p>Esta palabra no está en el diccionario de pronunciación y no se evalúa.</p>
       ) : (
         <>
           {audio && word.startMs !== null && (
             <button type="button" onClick={() => play(audio, word.startMs!, word.endMs!)}>
-              ▶ Escuchar la palabra
+              <Icon name="play" /> Escuchar la palabra
             </button>
           )}{' '}
           <ModelAudio text={word.text} label="Modelo de la palabra" />
@@ -59,7 +60,7 @@ export function WordDetails({ word, audio }: { word: WordResult; audio: Float32A
                     </td>
                     <td>
                       <button type="button" disabled={!audio} aria-label={`Escuchar el sonido ${p.expected}`} onClick={() => audio && play(audio, p.startMs, p.endMs)}>
-                        ▶
+                        <Icon name="play" />
                       </button>
                     </td>
                   </tr>

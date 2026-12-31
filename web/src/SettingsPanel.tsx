@@ -27,7 +27,7 @@ export function SettingsPanel({ tutor, onSaved }: { tutor: TutorStatus | null; o
     }, (e: Error) => setError(e.message));
   }, []);
 
-  if (!settings) return error ? <p role="alert">{error}</p> : null;
+  if (!settings) return error ? <p className="banner error" role="alert">{error}</p> : null;
 
   function change(patch: Partial<Settings>) {
     // Read the stored values again: the models screen may have changed the chosen models.
@@ -85,7 +85,7 @@ export function SettingsPanel({ tutor, onSaved }: { tutor: TutorStatus | null; o
           </select>
         </label>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="banner error" role="alert">{error}</p>}
     </details>
   );
 }

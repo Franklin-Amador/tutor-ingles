@@ -23,11 +23,11 @@ export const measureModel = (id: string) => send<Measurement>('/api/models/measu
 export const getSettings = async () => read<Settings>(await fetch('/api/settings'));
 export const saveSettings = (settings: Settings) => send<Settings>('/api/settings', settings, 'PUT');
 
-export async function fetchModelSpeech(text: string): Promise<Blob> {
+export async function fetchModelSpeech(text: string, slow = false): Promise<Blob> {
   const response = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(slow ? { text, slow } : { text }),
   });
   if (!response.ok) await read(response);
   return response.blob();

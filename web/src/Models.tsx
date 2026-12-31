@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DownloadJob, ModelInfo, ModelsResponse, Settings, Verdict } from '../../shared/tutor';
 import { cancelDownload, downloadModel, getJob, getModels, getSettings, measureModel, saveSettings } from './api';
+import { Icon } from './Icon';
 
 const ROLES: [ModelInfo['role'], string, string][] = [
   ['pronunciation', 'Evaluación de pronunciación', 'Necesario.'],
@@ -67,7 +68,7 @@ export function Models({ onChange }: { onChange: () => void }) {
     onChange();
   };
 
-  if (!data) return <p role="status">{error || 'Mirando tu equipo…'}</p>;
+  if (!data) return <p className={error ? 'banner error' : 'loading'} role="status">{error || 'Mirando tu equipo…'}</p>;
   const { hardware } = data;
 
   return (
@@ -87,7 +88,7 @@ export function Models({ onChange }: { onChange: () => void }) {
           Las recomendaciones son estimaciones hasta que pulses «Probar en esta PC». Los modelos se guardan en{' '}
           <code>{data.directory}</code>. Descargar es lo único que usa internet.
         </p>
-        {error && <p className="banner missing" role="alert">{error}</p>}
+        {error && <p className="banner error" role="alert">{error}</p>}
       </section>
 
       {ROLES.map(([role, title, hint]) => (
@@ -98,7 +99,7 @@ export function Models({ onChange }: { onChange: () => void }) {
             const mine = job?.id === m.id ? job : null;
             const choice = CHOICE[m.role];
             return (
-              <article key={m.id} className="correction">
+              <article key={m.id} className="model">
                 <h3>{m.name}</h3>
                 <p>{m.notes}</p>
                 <p>
@@ -140,7 +141,7 @@ export function Models({ onChange }: { onChange: () => void }) {
                     )}
                     {choice && m.installed && settings && (
                       <button type="button" aria-pressed={settings[choice] === m.id} onClick={() => void attempt(() => saveSettings({ ...settings, [choice]: m.id }))}>
-                        {settings[choice] === m.id ? '● Elegido' : 'Usar este'}
+                        {settings[choice] === m.id ? <><Icon name="check" /> Elegido</> : 'Usar este'}
                       </button>
                     )}
                     {m.role === 'llm' && m.installed && (
@@ -157,7 +158,7 @@ export function Models({ onChange }: { onChange: () => void }) {
                     )}
                   </div>
                 )}
-                {mine?.state === 'error' && <p role="alert">{mine.error}</p>}
+                {mine?.state === 'error' && <p className="banner error" role="alert">{mine.error}</p>}
                 {mine?.state === 'cancelado' && <p>Descarga cancelada. Si la repites, continúa donde quedó.</p>}
               </article>
             );

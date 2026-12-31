@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AssessmentResult, Correction, WordStatus } from '../../shared/types';
 import { play } from './audio';
+import { Icon } from './Icon';
 import type { PracticeItem } from './practice';
 import { isFocus } from './Target';
 import { Badge, STATUS, WordDetails, heardText, ipa } from './Words';
@@ -13,15 +14,19 @@ function CorrectionCard({ c, scored, audio, main }: { c: Correction; scored: Sco
     <article className={main ? 'correction main' : 'correction'}>
       <h3>
         {main ? 'Corrige esto primero: ' : ''}
-        {c.title} en «{c.word}»
+        {c.title} en «<span lang="en">{c.word}</span>»
       </h3>
       <p>
         Esperado {ipa(c.expected)} · Oído {heardText(phone)}
       </p>
       <p>{c.tip}</p>
-      {c.examples.length > 0 && <p className="muted">Ejemplos: {c.examples.join(' · ')}</p>}
+      {c.examples.length > 0 && (
+        <p className="muted">
+          Ejemplos: <span lang="en">{c.examples.join(' · ')}</span>
+        </p>
+      )}
       <button type="button" onClick={() => play(audio, phone.startMs, phone.endMs)}>
-        ▶ Escuchar tu sonido
+        <Icon name="play" /> Escuchar tu sonido
       </button>
     </article>
   );
@@ -70,7 +75,7 @@ export function Results({ scored, previous, audio, focus, phrase, onPractise }: 
           </p>
           {phrase && (
             <button type="button" className="primary" onClick={() => onPractise(phrase)}>
-              Practicar con «{phrase.text}»
+              Practicar con «<span lang="en">{phrase.text}</span>»
             </button>
           )}
         </div>
@@ -79,7 +84,7 @@ export function Results({ scored, previous, audio, focus, phrase, onPractise }: 
         {scored.words.map((w, i) => (
           <li key={i}>
             <button type="button" className={`word ${w.status}`} aria-pressed={i === selected} onClick={() => setSelected(i)}>
-              <strong>{isFocus(w.text, focus) ? <mark>{w.text}</mark> : w.text}</strong>
+              <strong lang="en">{isFocus(w.text, focus) ? <mark>{w.text}</mark> : w.text}</strong>
               <Badge status={w.status} />
             </button>
           </li>

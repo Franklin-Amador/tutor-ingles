@@ -1,6 +1,6 @@
 # Estado del proyecto (31 de diciembre de 2026)
 
-Punto de partida para cualquier sesión nueva. Los detalles de uso y las mediciones completas están en `README.md`; las explicaciones sencillas, en `docs/explicaciones/`.
+Punto de partida para cualquier sesión nueva. La guía de uso paso a paso y las mediciones completas están en `README.md`; las explicaciones sencillas, en `docs/explicaciones/`.
 
 ## Qué es
 Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pronunciación de hispanohablantes. Prioridad: que lo que corrige sea cierto (meta: 9 de cada 10), aunque se le escapen errores.
@@ -13,8 +13,9 @@ Tutor de inglés por voz, personal y 100 % local, que conversa y corrige la pron
 ## Qué está hecho
 - **Etapa A**, pronunciación: en git (`2813f62`, `6ddc00d`).
 - **Etapa B**, conversación por voz, catálogo de modelos, medición con personas reales y cuaderno de Colab: construida, probada y en git (`9769104`).
+- **Escucha** y nuevo aspecto de toda la interfaz (31-12-2026): construidos, probados y en git. La voz lee una frase, la persona la escribe y se compara palabra por palabra. Código en `web/src/Listening.tsx`, `dictation.ts` (comparación) y `phrases.ts` (60 frases propias); `POST /api/tts` acepta `slow`. Practicar y Conversar funcionan igual que antes.
 - Repositorio **público**: https://github.com/Franklin-Amador/tutor-ingles. No subir ahí modelos, corpus, audios ni datos personales.
-- Últimas comprobaciones: 237 pruebas, typecheck y comprobador del cuaderno correctos.
+- Últimas comprobaciones: 271 pruebas, typecheck, build y `check:offline` correctos. Escucha se probó en el navegador integrado con la voz real, a 1000 y 320 px, en claro y en oscuro.
 - La app se arranca con `npm run build` y `npm run start` (configuración `tutor`, puerto 8787). El micrófono no funciona en el navegador integrado: usar Edge o Chrome.
 
 ## Qué corrige hoy
@@ -86,6 +87,9 @@ Colab: el cuaderno antiguo agotó la RAM y luego falló con «El ONNX no coincid
 Reparto: apartados del entrenamiento para validar y ajustar, MBMPS y 8 hablantes de EpaDB (escritos en el cuaderno). Reservados para la prueba final, los 20 de EpaDB test más ERMS y NJS: no van a Colab y **se puntúan una sola vez**.
 
 Se acepta solo si, en total y en cada corpus: al menos 90 % de correcciones ciertas, como mucho 5 % de falsas alarmas por sonido activado y al menos el doble de detección que hoy. Si no, la app sigue como está. Conectar un modelo aceptado a la app todavía no está hecho.
+
+## Aspecto de la interfaz
+Todo en `web/src/styles.css`, con colores en variables para claro y oscuro. El inglés que se estudia va en letra con remates y la interfaz en español, sin ellos. Sin fuentes ni iconos externos: los iconos son SVG en `Icon.tsx`.
 
 ## Pendiente después
 - Siguiente paso recomendado: probar la conversación con la voz y el micrófono del usuario (solo se probó con voces sintéticas). La espera medida fue de 3 a 5 s; la meta era menos de 3.

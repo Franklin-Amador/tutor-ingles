@@ -82,12 +82,13 @@ export function play(samples: Float32Array, startMs = 0, endMs = Infinity): void
   void current.play();
 }
 
-export function playBlob(blob: Blob): void {
+/** The promise rejects if the browser refuses to play, or if the playback is paused before it starts. */
+export function playBlob(blob: Blob): Promise<void> {
   const url = URL.createObjectURL(blob);
   current?.pause();
   current = new Audio(url);
   current.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
-  void current.play();
+  return current.play();
 }
 
 export function stopPlayback(): void {

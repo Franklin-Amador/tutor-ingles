@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fetchModelSpeech } from './api';
 import { playBlob } from './audio';
+import { Icon } from './Icon';
 
 /** Plays the correct pronunciation with the tutor's voice. */
 export function ModelAudio({ text, label = 'Escuchar modelo' }: { text: string; label?: string }) {
@@ -15,13 +16,13 @@ export function ModelAudio({ text, label = 'Escuchar modelo' }: { text: string; 
           setBusy(true);
           setError('');
           fetchModelSpeech(text)
-            .then(playBlob, (e: Error) => setError(e.message))
+            .then((blob) => void playBlob(blob).catch(() => {}), (e: Error) => setError(e.message))
             .finally(() => setBusy(false));
         }}
       >
-        🔊 {label}
+        <Icon name="speaker" /> {label}
       </button>
-      {error && <span role="alert" className="muted"> {error}</span>}
+      {error && <span role="alert" className="error-text"> {error}</span>}
     </>
   );
 }
