@@ -1,5 +1,6 @@
 /** Metrics and threshold fitting over scored phones with human labels. */
-import { thresholdsFor, type ScoringConfig } from '../../server/pronunciation/config.js';
+import { canAccuse, thresholdsFor, type ScoringConfig } from '../../server/pronunciation/config.js';
+import { errorMargin } from '../../server/pronunciation/decision.js';
 import { RULES } from '../../server/pronunciation/rules/spanish-l1.js';
 import type { PhoneResult } from '../../shared/types.js';
 import type { Entry, PhoneLabel } from './manifest.js';
@@ -125,8 +126,10 @@ export const metrics = (c: Counts): Metrics => ({
 export function predict(phone: PhoneResult, config: ScoringConfig): string | null {
   let best: { id: string; margin: number } | null = null;
   for (const c of phone.scores.candidates) {
-    const margin = c.llr - thresholdsFor(config, c.confusionId).errorLlr;
-    if (c.secondSignal && margin >= 0 && (!best || margin > best.margin)) best = { id: c.confusionId, margin };
+    if (!canAccuse(config, c.confusionId)) continue;
+    const support = Math.max(...phone.scores.candidates.filter((o) => o.confusionId === c.confusionId).map((o) => o.llr));
+    const margin = errorMargin(c, thresholdsFor(config, c.confusionId), support);
+    if (margin >= 0 && (!best || margin > best.margin)) best = { id: c.confusionId, margin };
   }
   return best?.id ?? null;
 }
@@ -157,38 +160,56 @@ export function evaluate(
   };
 }
 
-/** Lowest llr threshold per confusion that reaches the target precision on the given samples. */
+/** Lowest threshold over one score that reaches the target precision, or null. */
+function lowestThreshold(points: { llr: number; right: boolean }[], target: number): number | null {
+  points.sort((a, b) => b.llr - a.llr);
+  let right = 0;
+  let threshold: number | null = null;
+  points.forEach((point, i) => {
+    if (point.right) right++;
+    const lastOfTie = points[i + 1]?.llr !== point.llr;
+    // Never accept a threshold at which the expected sound is the likelier one.
+    if (lastOfTie && point.llr > 0 && i + 1 >= MIN_DETECTIONS && right / (i + 1) >= target) threshold = point.llr;
+  });
+  return threshold;
+}
+
+/**
+ * Lowest llr thresholds per confusion that reach the target precision on the given samples:
+ * `errorLlr` for the full-sentence score and `cropErrorLlr` for the word-only score.
+ */
 export function fitThresholds(
   samples: readonly Sample[],
   config: ScoringConfig,
   target = TARGET_PRECISION,
 ): { config: ScoringConfig; fitted: string[]; unfitted: string[] } {
-  const byId = new Map<string, { llr: number; right: boolean }[]>();
+  type Points = { llr: number; right: boolean }[];
+  const byId = new Map<string, { errorLlr: Points; cropErrorLlr: Points }>();
   for (const s of samples) {
     for (const c of s.phone.scores.candidates) {
-      if (!byId.has(c.confusionId)) byId.set(c.confusionId, []);
-      if (c.secondSignal) byId.get(c.confusionId)!.push({ llr: c.llr, right: s.mispronounced });
+      if (!byId.has(c.confusionId)) byId.set(c.confusionId, { errorLlr: [], cropErrorLlr: [] });
+      const points = byId.get(c.confusionId)!;
+      if (c.secondSignal) points.errorLlr.push({ llr: c.llr, right: s.mispronounced });
+      if (c.crop?.secondSignal && c.llr >= thresholdsFor(config, c.confusionId).cropSupportLlr) {
+        points.cropErrorLlr.push({ llr: c.crop.llr, right: s.mispronounced });
+      }
     }
   }
   const next: ScoringConfig = structuredClone(config);
   const fitted: string[] = [];
   const unfitted: string[] = [];
   for (const [id, points] of [...byId].sort(([a], [b]) => a.localeCompare(b))) {
-    points.sort((a, b) => b.llr - a.llr);
-    let right = 0;
-    let threshold: number | null = null;
-    points.forEach((point, i) => {
-      if (point.right) right++;
-      const lastOfTie = points[i + 1]?.llr !== point.llr;
-      // Never accept a threshold at which the expected sound is the likelier one.
-      if (lastOfTie && point.llr > 0 && i + 1 >= MIN_DETECTIONS && right / (i + 1) >= target) threshold = point.llr;
-    });
-    if (threshold === null) {
-      unfitted.push(id);
-      continue;
+    for (const key of ['errorLlr', 'cropErrorLlr'] as const) {
+      const label = key === 'errorLlr' ? id : `${id} (palabra)`;
+      const threshold = lowestThreshold(points[key], target);
+      if (threshold === null) {
+        if (key === 'errorLlr' || points[key].length > 0) unfitted.push(label);
+        continue;
+      }
+      if (key === 'errorLlr') next.confusions[id] = { ...next.confusions[id], errorLlr: threshold };
+      else next.crop.confusions[id] = { ...next.crop.confusions[id], errorLlr: threshold };
+      fitted.push(label);
     }
-    next.confusions[id] = { ...next.confusions[id], errorLlr: threshold };
-    fitted.push(id);
   }
   return { config: next, fitted, unfitted };
 }

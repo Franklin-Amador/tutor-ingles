@@ -22,13 +22,13 @@ mark { background: none; color: inherit; font-weight: 800; text-decoration: unde
 .words { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
 .word { display: flex; flex-direction: column; align-items: center; border-width: 2px; }
 .word[aria-pressed='true'] { box-shadow: 0 0 0 3px #4c8dff; }
-.word.ok { border-style: solid; border-color: var(--ok); }
-.word.dudoso { border-style: dashed; border-color: var(--doubt); }
+.word.ok { border-style: solid; border-color: var(--line); }
+.word.dudoso { border-style: dotted; border-width: 1px; border-color: var(--doubt); }
 .word.error { border-style: double; border-width: 5px; border-color: var(--bad); }
 .word.no_evaluada { border-style: dotted; }
 .badge { font-size: 0.8rem; white-space: nowrap; }
-.badge.ok { color: var(--ok); }
-.badge.dudoso { color: var(--doubt); }
+.badge.ok { opacity: 0.7; }
+.badge.dudoso { color: var(--doubt); opacity: 0.8; }
 .badge.error { color: var(--bad); font-weight: 700; }
 .correction { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0 1rem 1rem; margin-block: 0.75rem; }
 .correction.main { border: 2px solid var(--bad); }
@@ -36,3 +36,26 @@ mark { background: none; color: inherit; font-weight: 800; text-decoration: unde
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; margin-top: 0.75rem; }
 th, td { border-bottom: 1px solid var(--line); padding: 0.4rem; text-align: left; }
+.tab[aria-current='page'] { font-weight: 800; border: 2px solid #4c8dff; }
+.settings { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.5rem 1rem; margin-block: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; }
+.grid input[type='range'] { width: 100%; }
+.transcript { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.bubble { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.5rem 0.75rem; max-width: 92%; }
+.bubble p { margin: 0.25rem 0; }
+.bubble.user { align-self: flex-end; background: #4c8dff1f; }
+.bubble.tutor { align-self: flex-start; }
+.bubble .words { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
+.word.inline { display: inline-block; padding: 0.1rem 0.4rem; }
+.state { font-weight: 700; font-size: 1.15rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 2px solid var(--line); }
+.state.listening { border-color: var(--ok); }
+.state.thinking { border-style: dashed; }
+.state.repeat { border-color: var(--doubt); border-width: 4px; }
+form.row input { flex: 1; min-width: 10rem; font: inherit; padding: 0.4rem; }
+progress { flex: 1; min-width: 8rem; }
+.badge.recomendado { color: var(--ok); font-weight: 700; }
+.badge.posible { color: var(--doubt); font-weight: 700; }
+.badge.no_recomendado { color: var(--bad); font-weight: 700; }
+.result { font-size: 0.85em; font-weight: 600; white-space: nowrap; }
+.result.conseguido { opacity: 0.8; }
+.result.por-practicar { color: var(--bad); }

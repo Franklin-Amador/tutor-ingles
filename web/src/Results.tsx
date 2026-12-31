@@ -1,33 +1,11 @@
 import { useState } from 'react';
-import type { AssessmentResult, Correction, PhoneResult, WordStatus } from '../../shared/types';
+import type { AssessmentResult, Correction, WordStatus } from '../../shared/types';
 import { play } from './audio';
 import type { PracticeItem } from './practice';
 import { isFocus } from './Target';
+import { Badge, STATUS, WordDetails, heardText, ipa } from './Words';
 
 export type Scored = Extract<AssessmentResult, { kind: 'scored' }>;
-
-/** Symbol and text always accompany the colour. */
-const STATUS: Record<WordStatus, { symbol: string; label: string }> = {
-  ok: { symbol: '✓', label: 'bien' },
-  dudoso: { symbol: '?', label: 'no estoy seguro' },
-  error: { symbol: '✗', label: 'para corregir' },
-  no_evaluada: { symbol: '–', label: 'no evaluada' },
-};
-
-function Badge({ status }: { status: WordStatus }) {
-  return (
-    <span className={`badge ${status}`}>
-      <span aria-hidden="true">{STATUS[status].symbol}</span> {STATUS[status].label}
-    </span>
-  );
-}
-
-const ipa = (text: string) => <span className="ipa">/{text}/</span>;
-
-function heardText(phone: PhoneResult) {
-  if (phone.heard === null) return '—';
-  return phone.heard === '' ? '(nada)' : ipa(phone.heard);
-}
 
 function CorrectionCard({ c, scored, audio, main }: { c: Correction; scored: Scored; audio: Float32Array; main?: boolean }) {
   const phone = scored.words[c.wordIndex]!.phones[c.phoneIndex]!;
@@ -79,7 +57,7 @@ export function Results({ scored, previous, audio, focus, phrase, onPractise }: 
   return (
     <section aria-labelledby="results-title">
       <h2 id="results-title">Resultado</h2>
-      {!scored.thresholds.calibrated && (
+      {!scored.thresholds.reliable && !scored.thresholds.calibrated && (
         <p className="notice">
           Umbrales sin calibrar (versión {scored.thresholds.version}): toma las correcciones como orientación.
         </p>
@@ -112,7 +90,10 @@ export function Results({ scored, previous, audio, focus, phrase, onPractise }: 
         <CorrectionCard c={scored.main} scored={scored} audio={audio} main />
       ) : (
         !scored.shortContext && (
-          <p>No he detectado errores claros. Los sonidos marcados «no estoy seguro» no se consideran errores.</p>
+          <p>
+            No he detectado ninguno de los errores que puedo reconocer. Eso no significa que la pronunciación sea
+            correcta.
+          </p>
         )
       )}
       {scored.secondary.length > 0 && (
@@ -125,46 +106,7 @@ export function Results({ scored, previous, audio, focus, phrase, onPractise }: 
       )}
       {previous && <p className="notice">{compare(scored, previous)}</p>}
 
-      <h3>Sonidos de «{word.text}»</h3>
-      {word.phones.length === 0 ? (
-        <p>Esta palabra no está en el diccionario de pronunciación y no se evalúa.</p>
-      ) : (
-        <>
-          {word.startMs !== null && (
-            <button type="button" onClick={() => play(audio, word.startMs!, word.endMs!)}>
-              ▶ Escuchar la palabra
-            </button>
-          )}
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Esperado</th>
-                  <th scope="col">Oído</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Tu audio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {word.phones.map((p, i) => (
-                  <tr key={i}>
-                    <td>{ipa(p.expected)}</td>
-                    <td>{heardText(p)}</td>
-                    <td>
-                      <Badge status={p.status} />
-                    </td>
-                    <td>
-                      <button type="button" aria-label={`Escuchar el sonido ${p.expected}`} onClick={() => play(audio, p.startMs, p.endMs)}>
-                        ▶
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      <WordDetails word={word} audio={audio} />
     </section>
   );
 }

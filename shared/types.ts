@@ -9,6 +9,8 @@ export interface CandidateScore {
   /** Whether the second, frame-posterior signal also points to an error. */
   secondSignal: boolean;
   heard: string;
+  /** The same candidate judged on the word alone; absent when that pass did not look at it. */
+  crop?: { llr: number; secondSignal: boolean; gop: number };
 }
 
 export interface PhoneResult {
@@ -54,6 +56,10 @@ export type RejectReason = 'too_short' | 'silent' | 'clipped' | 'noisy' | 'misma
 export interface ThresholdsInfo {
   version: string;
   calibrated: boolean;
+  /** Confusion ids measured well enough to be reported as errors; absent when unrestricted. */
+  reliable?: string[];
+  /** The part of `reliable` that also applies to free conversation. */
+  reliableInConversation?: string[];
 }
 
 export type AssessmentResult =

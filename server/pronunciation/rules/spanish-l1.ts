@@ -72,7 +72,7 @@ export const RULES: Rule[] = [
   }),
   sub({
     id: 'schwa', phones: ['AH'], stressed: false, alternatives: alt('a', 'ɑː', 'ɛ', 'e', 'oʊ', 'o', 'uː', 'u'),
-    annotated: ['AA', 'AE', 'EH', 'OW', 'UW'], impact: 3,
+    annotated: ['AA', 'AE', 'EH', 'OW', 'UW'], impact: 1,
     title: 'Vocal neutra /ə/ (schwa)', examples: ['about', 'problem'],
     tip: 'Esta sílaba no lleva acento: relaja boca y lengua y pronuncia una vocal muy corta y neutra, sin convertirla en una «a», «e» u «o» clara.',
   }),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { framesForTokens, type Frame } from '../server/pronunciation/acoustic/fake.js';
 import { g2p } from '../server/pronunciation/g2p/g2p.js';
+import { RULES } from '../server/pronunciation/rules/spanish-l1.js';
 import { config, hear, scored } from './helpers.js';
 
 const phones = async (text: string, heard: string | Frame[]) => scored(await hear(text, heard)).words.flatMap((w) => w.phones);
@@ -135,5 +136,29 @@ describe('scoring', () => {
   it('rejects audio that says something else', async () => {
     expect(await hear('ship', 'm æ n d oʊ ɡ')).toMatchObject({ kind: 'rejected', reason: 'mismatch' });
     expect(await hear('ship', [{ '<pad>': 0.99 }, { '<pad>': 0.99 }, { '<pad>': 0.99 }])).toMatchObject({ reason: 'mismatch' });
+  });
+});
+
+describe('function words', () => {
+  it('never calls the strong form of a function word an error', async () => {
+    const result = scored(await hear('at', 'æ t'));
+    expect(result.words[0]!.phones[0]!.status).not.toBe('error');
+    expect(result.main).toBeNull();
+  });
+
+  it('caps any other vowel difference in them at dudoso', async () => {
+    const result = scored(await hear('is', 'iː z'));
+    expect(result.words[0]!.phones[0]).toMatchObject({ status: 'dudoso', heard: null });
+    expect(result.main).toBeNull();
+  });
+
+  it('keeps consonant errors in function words and vowel errors in content words', async () => {
+    expect(scored(await hear('this', 'd ɪ s')).main?.confusionId).toBe('dh');
+    expect(scored(await hear('ship', 'ʃ iː p')).main?.confusionId).toBe('ih-iy');
+  });
+
+  it('ranks schwa in content words below every other sound', () => {
+    const schwa = RULES.find((r) => r.id === 'schwa')!;
+    expect(RULES.filter((r) => r !== schwa).every((r) => r.impact > schwa.impact)).toBe(true);
   });
 });

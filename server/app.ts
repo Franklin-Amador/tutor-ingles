@@ -4,9 +4,12 @@ import { z } from 'zod';
 import { LIMITS, type StatusResponse } from '../shared/types.js';
 import { WavError, parseWav } from '../shared/wav.js';
 import type { ModelProvider } from './model-provider.js';
-import { TextError, assess } from './pronunciation/assess.js';
+import { createAssessor, type Assessor } from './assessor.js';
+import { TextError, thresholdsInfo } from './pronunciation/assess.js';
 import type { ScoringConfig } from './pronunciation/config.js';
 import { localOnly } from './security.js';
+import type { Services } from './context.js';
+import { stageRoutes } from './routes.js';
 
 const MAX_BODY_BYTES = LIMITS.maxSeconds * LIMITS.sampleRate * 2 + 64 * 1024;
 
@@ -24,12 +27,14 @@ export interface AppOptions {
   provider: ModelProvider;
   config: ScoringConfig;
   ports: readonly number[];
+  assessor?: Assessor;
+  /** Conversation, models and settings; absent in the pronunciation-only tests. */
+  services?: Services;
 }
 
-export function createApp({ provider, config, ports }: AppOptions): Hono {
+export function createApp({ provider, config, ports, services, assessor: shared }: AppOptions): Hono {
   const app = new Hono();
-  // One inference at a time keeps memory bounded.
-  let queue: Promise<unknown> = Promise.resolve();
+  const assessor = shared ?? services?.assessor ?? createAssessor(provider, config);
 
   app.use('*', localOnly(ports));
 
@@ -38,7 +43,7 @@ export function createApp({ provider, config, ports }: AppOptions): Hono {
     const status: StatusResponse = {
       model: { installed, simulated: provider.simulated, error: provider.error(), directory: provider.directory },
       ready: provider.simulated || (installed && !provider.error()),
-      thresholds: { version: config.version, calibrated: config.calibrated },
+      thresholds: thresholdsInfo(config),
       limits: { maxSeconds: LIMITS.maxSeconds, maxTextLength: LIMITS.maxTextLength },
     };
     return c.json(status);
@@ -69,15 +74,13 @@ export function createApp({ provider, config, ports }: AppOptions): Hono {
         return c.json({ error: `El audio supera los ${LIMITS.maxSeconds} segundos.` }, 413);
       }
 
-      const model = await provider.get();
-      if (!model) {
-        return c.json({ error: provider.error() ?? 'El modelo de pronunciación no está instalado.' }, 503);
-      }
-      const samples = wav.samples;
-      const run = queue.then(() => assess(model, config, samples, form.data.text, form.data.focus));
-      queue = run.catch(() => undefined);
       try {
-        return c.json(await run);
+        const result = await assessor.assess(wav.samples, form.data.text, form.data.focus);
+        if (!result) {
+          return c.json({ error: provider.error() ?? 'El modelo de pronunciación no está instalado.' }, 503);
+        }
+        services?.engines.touch();
+        return c.json(result);
       } catch (error) {
         if (error instanceof TextError) return c.json({ error: error.message }, 400);
         console.error(error);
@@ -86,6 +89,7 @@ export function createApp({ provider, config, ports }: AppOptions): Hono {
     },
   );
 
+  if (services) app.route('/api', stageRoutes(services));
   app.all('/api/*', (c) => c.json({ error: 'No encontrado.' }, 404));
   return app;
 }

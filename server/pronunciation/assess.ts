@@ -1,11 +1,12 @@
 /** Audio + target text -> assessment. */
-import { LIMITS, type AssessmentResult, type RejectReason } from '../../shared/types.js';
+import { LIMITS, type AssessmentResult, type RejectReason, type ThresholdsInfo } from '../../shared/types.js';
 import type { AcousticModel } from './acoustic/types.js';
 import { checkAudio, normalise } from './audio/quality.js';
 import type { ScoringConfig } from './config.js';
 import { logSoftmax } from './ctc.js';
-import { decide } from './decision.js';
+import { bareWord, decide, isFunctionWord } from './decision.js';
 import { g2p } from './g2p/g2p.js';
+import { cropWords, scoreCrops } from './scoring/crop.js';
 import { isMismatch } from './scoring/mismatch.js';
 import { scoreUtterance } from './scoring/score.js';
 import { AlignmentError } from './scoring/slots.js';
@@ -20,6 +21,19 @@ const MESSAGES: Record<RejectReason, string> = {
   mismatch: 'Lo que oigo se aleja demasiado del texto. Comprueba que lees la frase mostrada, dila despacio y graba de nuevo.',
 };
 
+export const thresholdsInfo = (config: ScoringConfig): ThresholdsInfo => ({
+  version: config.version,
+  calibrated: config.calibrated,
+  ...(config.calibration
+    ? {
+        reliable: Object.keys(config.calibration.rules),
+        reliableInConversation: Object.keys(config.calibration.rules).filter(
+          (id) => !config.conversation.unconfirmable.includes(id),
+        ),
+      }
+    : {}),
+});
+
 export async function assess(
   model: AcousticModel,
   config: ScoringConfig,
@@ -31,7 +45,7 @@ export async function assess(
   if (!words.some((w) => w.variants.length > 0)) {
     throw new TextError('Ninguna palabra del texto está en el diccionario de pronunciación.');
   }
-  const meta = { simulated: model.simulated, thresholds: { version: config.version, calibrated: config.calibrated } };
+  const meta = { simulated: model.simulated, thresholds: thresholdsInfo(config) };
   const rejected = (reason: RejectReason): AssessmentResult => ({ kind: 'rejected', reason, message: MESSAGES[reason], ...meta });
 
   const phoneCount = words.reduce((n, w) => n + (w.variants[0]?.length ?? 0), 0);
@@ -48,6 +62,15 @@ export async function assess(
     const arpabetCount = evaluated.reduce((n, w) => n + w.variants[0]!.reduce((m, u) => m + u.arpabet.length, 0), 0);
     const shortContext =
       evaluated.length < config.shortContext.minWords || arpabetCount < config.shortContext.minPhones;
+    // With too little context nothing is reported as an error anyway.
+    if (config.crop.enabled && !shortContext) {
+      const focused = focus ? bareWord(focus) : null;
+      const chosen = cropWords(scoring.slots, config, (i) => isFunctionWord(words[i]!.text)).map((w) => ({
+        ...w,
+        focus: bareWord(words[w.wordIndex]!.text) === focused,
+      }));
+      await scoreCrops(model, config, samples, scoring, chosen);
+    }
     const decided = decide(model.vocab, words, scoring, config, { shortContext, focus });
     return { kind: 'scored', ...decided, shortContext, ...meta };
   } catch (error) {

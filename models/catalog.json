@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "wav2vec2-accent",
+      "role": "pronunciation",
+      "name": "wav2vec2 (evaluación de pronunciación)",
+      "licence": "Apache-2.0",
+      "memoryMb": 500,
+      "minRamGb": 8,
+      "notes": "Obligatorio. Escucha cada sonido y decide si está bien.",
+      "files": [
+        {
+          "name": "model_int8.onnx",
+          "url": "https://huggingface.co/mehuljain97/accent-improver-wav2vec2-onnx/resolve/e579117b8b8b553cccc0676cc098a959a780548c/model_int8.onnx",
+          "bytes": 359341074,
+          "sha256": "dba0d3a0781b0d746619304dbfe57feae4ffd3273a77726be3f5bcc0c6b0e3fd"
+        },
+        {
+          "name": "vocab.json",
+          "url": "https://huggingface.co/mehuljain97/accent-improver-wav2vec2-onnx/resolve/e579117b8b8b553cccc0676cc098a959a780548c/vocab.json",
+          "bytes": 4637,
+          "sha256": "d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0"
+        }
+      ]
+    },
+    {
+      "id": "llama-vulkan",
+      "role": "runtime",
+      "name": "llama.cpp b13842 (Vulkan: GPU o CPU)",
+      "licence": "MIT",
+      "memoryMb": 100,
+      "minRamGb": 8,
+      "unpackedMb": 120,
+      "requires": [
+        "llama-server.exe"
+      ],
+      "notes": "Programa que ejecuta el modelo de conversación. Sirve con GPU y sin ella.",
+      "files": [
+        {
+          "name": "llama-b13842-bin-win-vulkan-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-win-vulkan-x64.zip",
+          "bytes": 31263475,
+          "sha256": "b1c734dc22d56592f142b4632a7d6d7e8ad6f9c597006472ff2661998d2c9d17"
+        }
+      ]
+    },
+    {
+      "id": "llama-cpu",
+      "role": "runtime",
+      "name": "llama.cpp b13842 (solo CPU)",
+      "licence": "MIT",
+      "memoryMb": 100,
+      "minRamGb": 8,
+      "unpackedMb": 100,
+      "requires": [
+        "llama-server.exe"
+      ],
+      "notes": "Alternativa si la versión Vulkan da problemas.",
+      "files": [
+        {
+          "name": "llama-b13842-bin-win-cpu-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-win-cpu-x64.zip",
+          "bytes": 27846331,
+          "sha256": "a6c9d4ab72451987e386e99ea1c44e8770eff8ae1593cbfd57e2b52ec0691a01"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-0.8b",
+      "role": "llm",
+      "name": "Qwen3.5 0.8B (Q4_K_M)",
+      "licence": "Apache-2.0",
+      "memoryMb": 900,
+      "minRamGb": 8,
+      "notes": "El más ligero y rápido. Conversación sencilla; se equivoca y repite más.",
+      "files": [
+        {
+          "name": "Qwen3.5-0.8B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf",
+          "bytes": 532517120,
+          "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-2b",
+      "role": "llm",
+      "name": "Qwen3.5 2B (Q4_K_M)",
+      "licence": "Apache-2.0",
+      "memoryMb": 1800,
+      "minRamGb": 8,
+      "notes": "Buen equilibrio. En 8 GB hay que cerrar otros programas.",
+      "files": [
+        {
+          "name": "Qwen3.5-2B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+          "bytes": 1280835840,
+          "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-4b",
+      "role": "llm",
+      "name": "Qwen3.5 4B (Q4_K_M)",
+      "licence": "Apache-2.0",
+      "memoryMb": 3600,
+      "minRamGb": 16,
+      "notes": "Conversa mejor. Pide 16 GB y es lento sin GPU.",
+      "files": [
+        {
+          "name": "Qwen3.5-4B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+          "bytes": 2740937888,
+          "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-e2b",
+      "role": "llm",
+      "name": "Gemma 4 E2B (Q4_K_M)",
+      "licence": "Apache-2.0 (términos de Gemma 4)",
+      "memoryMb": 3600,
+      "minRamGb": 16,
+      "notes": "Alternativa de Google. Pide 16 GB.",
+      "files": [
+        {
+          "name": "gemma-4-E2B-it-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/0314792d7f1f7e229411f620751375812bb9faf2/gemma-4-E2B-it-Q4_K_M.gguf",
+          "bytes": 3106738272,
+          "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"
+        }
+      ]
+    },
+    {
+      "id": "tara-tutor-3b",
+      "role": "llm",
+      "name": "TARA English Tutor 3B (Q4_K_M)",
+      "licence": "Apache-2.0",
+      "memoryMb": 2500,
+      "minRamGb": 16,
+      "notes": "Afinado para enseñar inglés (base SmolLM3). Sin probar aquí.",
+      "files": [
+        {
+          "name": "TARA-English-Tutor-3B.Q4_K_M.gguf",
+          "url": "https://huggingface.co/mradermacher/TARA-English-Tutor-3B-GGUF/resolve/ca603482d8a1eca2baff29d14fa036c7524bfb95/TARA-English-Tutor-3B.Q4_K_M.gguf",
+          "bytes": 1915306688,
+          "sha256": "18b57a92ad191c5a02466dec9fa668c19035ff2794baaab3c1e2c16539d32701"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-base-en",
+      "role": "stt",
+      "name": "Moonshine base inglés (cuantizado)",
+      "licence": "MIT",
+      "memoryMb": 300,
+      "minRamGb": 8,
+      "unpackedMb": 150,
+      "requires": [
+        "encoder_model.ort",
+        "decoder_model_merged.ort",
+        "tokens.txt"
+      ],
+      "notes": "Convierte tu voz en texto. Recomendado para empezar.",
+      "files": [
+        {
+          "name": "sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2",
+          "bytes": 111266225,
+          "sha256": "43232c1d13013d37317163baec3135bd771a186a4356f28c889bab453bb0e891"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-110m-en",
+      "role": "stt",
+      "name": "NeMo Parakeet TDT-CTC 110M inglés (int8)",
+      "licence": "CC-BY-4.0 (NVIDIA)",
+      "memoryMb": 300,
+      "minRamGb": 8,
+      "unpackedMb": 150,
+      "requires": [
+        "model.int8.onnx",
+        "tokens.txt"
+      ],
+      "notes": "Alternativa para voz a texto.",
+      "files": [
+        {
+          "name": "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
+          "bytes": 104337827,
+          "sha256": "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
+        }
+      ]
+    },
+    {
+      "id": "kokoro-en",
+      "role": "tts",
+      "name": "Kokoro inglés v0.19 (int8)",
+      "licence": "Apache-2.0",
+      "memoryMb": 350,
+      "minRamGb": 8,
+      "unpackedMb": 170,
+      "requires": [
+        "model.int8.onnx",
+        "voices.bin",
+        "tokens.txt"
+      ],
+      "notes": "Voz alternativa, muy lenta en un portátil sin GPU. Necesita además el diccionario lexicon-en-us.txt.",
+      "files": [
+        {
+          "name": "kokoro-int8-en-v0_19.tar.bz2",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2",
+          "bytes": 103248205,
+          "sha256": "c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd"
+        },
+        {
+          "name": "lexicon-en-us.txt",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt",
+          "bytes": 6305773,
+          "sha256": "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a"
+        }
+      ]
+    },
+    {
+      "id": "supertonic-3",
+      "role": "tts",
+      "name": "Supertonic 3 (int8)",
+      "licence": "OpenRAIL-M (con restricciones de uso)",
+      "memoryMb": 350,
+      "minRamGb": 8,
+      "unpackedMb": 200,
+      "requires": [
+        "duration_predictor.int8.onnx",
+        "text_encoder.int8.onnx",
+        "vector_estimator.int8.onnx",
+        "vocoder.int8.onnx",
+        "tts.json",
+        "unicode_indexer.bin",
+        "voice.bin"
+      ],
+      "notes": "Voz del tutor recomendada: responde mucho antes que Kokoro.",
+      "files": [
+        {
+          "name": "sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
+          "bytes": 128774318,
+          "sha256": "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"
+        }
+      ]
+    },
+    {
+      "id": "silero-vad",
+      "role": "vad",
+      "name": "Silero VAD",
+      "licence": "MIT",
+      "memoryMb": 30,
+      "minRamGb": 8,
+      "notes": "Detecta cuándo terminas de hablar.",
+      "files": [
+        {
+          "name": "silero_vad.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+          "bytes": 643854,
+          "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+        }
+      ]
+    }
+  ]
+}

@@ -10,10 +10,15 @@ import {
   type Slot, type Window,
 } from './slots.js';
 
-export interface ScoredCandidate {
-  candidate: Candidate;
+export interface CandidateEvidence {
   llr: number;
   secondSignal: boolean;
+  /** From the pass over the word alone (crop.ts). */
+  crop?: { llr: number; secondSignal: boolean; gop: number };
+}
+
+export interface ScoredCandidate extends CandidateEvidence {
+  candidate: Candidate;
 }
 
 export interface ScoredSlot {
@@ -102,7 +107,7 @@ function chooseRealisations(lp: LogProbs, slots: Slot[], blank: number): (TokenS
 }
 
 /** Summed probability of each token over frames [from, to]. */
-function mass(lp: LogProbs, from: number, to: number): Float64Array {
+export function mass(lp: LogProbs, from: number, to: number): Float64Array {
   const out = new Float64Array(lp.vocab);
   for (let t = Math.max(0, from); t <= Math.min(lp.frames - 1, to); t++) {
     for (let v = 0; v < lp.vocab; v++) out[v]! += Math.exp(lp.data[t * lp.vocab + v]!);
@@ -124,6 +129,13 @@ function evidenceFor(region: Float64Array, options: readonly number[][]): number
     split = Math.max(split, Math.min(...option.map((id) => region[id]!)));
   }
   return total + split;
+}
+
+/** ln(evidence for the expected sound / strongest competitor), from summed frame posteriors. */
+export function goodness(region: Float64Array, options: readonly number[][], vocab: Vocab): number {
+  let top = 0;
+  for (let v = 0; v < vocab.size; v++) if (v !== vocab.blank) top = Math.max(top, region[v]!);
+  return Math.min(0, Math.log(evidenceFor(region, options) + 1e-6) - Math.log(Math.max(top, 0.5)));
 }
 
 export function scoreUtterance(base: LogProbs, vocab: Vocab, words: Word[], config: ScoringConfig): Scoring {
@@ -166,10 +178,7 @@ export function scoreUtterance(base: LogProbs, vocab: Vocab, words: Word[], conf
     const prev = previousSpan(spans, i);
     const next = nextSpan(spans, i);
     const region = mass(lp, prev ? prev.last + 1 : 0, next ? next.first - 1 : lp.frames - 1);
-    const canonicalMass = evidenceFor(region, slot.options);
-    let topMass = 0;
-    for (let v = 0; v < vocab.size; v++) if (v !== vocab.blank) topMass = Math.max(topMass, region[v]!);
-    result.gop = Math.min(0, Math.log(canonicalMass + 1e-6) - Math.log(Math.max(topMass, 0.5)));
+    result.gop = goodness(region, slot.options, vocab);
 
     const insertionRegion = mass(lp, prev ? prev.last + 1 : 0, span.last);
     const window = windowAround(lp, slots, spans, i, i);

@@ -1,7 +1,8 @@
 node_modules/
 dist/
 data/
-/models/
+/models/*
+!/models/catalog.json
 *.onnx
 *.part
 .env

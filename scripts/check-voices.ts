@@ -1,10 +1,15 @@
 /**
  * Regression check of the real pipeline on the offline Windows voices. NOT an accuracy measurement:
  * three synthetic voices say nothing about how well real learners are assessed.
- * Usage: npm run check:voices [-- --verbose]
+ * Usage: npm run check:voices [-- --verbose] [--group abcd] [--conversation] [--no-crop]
+ * Model outputs are cached, so a second run is fast; --conversation uses the stricter thresholds of
+ * conversation mode and --no-crop turns the word-only pass off (for before/after comparisons).
  */
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { modelStamp } from './lib/logit-cache.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { strictConfig } from '../server/conversation/review.js';
 import { createModelProvider } from '../server/model-provider.js';
 import { modelDirectory, projectRoot } from '../server/paths.js';
 import type { AcousticModel, Logits } from '../server/pronunciation/acoustic/types.js';
@@ -13,15 +18,39 @@ import { loadScoringConfig } from '../server/pronunciation/config.js';
 import type { AssessmentResult, PhoneResult } from '../shared/types.js';
 import { parseWav } from '../shared/wav.js';
 import { PRACTICE_ITEMS, type PracticeItem } from '../web/src/practice.js';
+import { CONTEXT_PAIRS } from './lib/context-pairs.js';
 import { installedVoices, synthesize, wavPath, CACHE_DIR, type Voice } from './synthesize.js';
 
 const verbose = process.argv.includes('--verbose');
-const config = loadScoringConfig(join(projectRoot(), 'config', 'scoring.json'));
+/** `--group abcd` runs only those groups. */
+const groups = process.argv[process.argv.indexOf('--group') + 1 || process.argv.length] ?? 'abcd';
+const loadedConfig = loadScoringConfig(join(projectRoot(), 'config', 'scoring.json'));
+if (process.argv.includes('--no-crop')) loadedConfig.crop.enabled = false;
+const config = process.argv.includes('--conversation') ? strictConfig(loadedConfig) : loadedConfig;
 
-/** One inference per WAV, reused when the same audio is compared with two texts. */
-function memoised(model: AcousticModel): AcousticModel {
-  let cached: Promise<Logits> | null = null;
-  return { vocab: model.vocab, simulated: model.simulated, infer: (s, e) => (cached ??= model.infer(s, e)) };
+/**
+ * Keeps model outputs on disk, keyed by the exact input, so that a second run (or a change of
+ * thresholds) does not repeat the inference.
+ */
+function cachedModel(model: AcousticModel, stamp: string): AcousticModel {
+  const directory = join(CACHE_DIR, 'logits');
+  mkdirSync(directory, { recursive: true });
+  return {
+    vocab: model.vocab,
+    simulated: model.simulated,
+    async infer(samples, expected): Promise<Logits> {
+      const key = createHash('sha1').update(stamp).update(Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength));
+      const file = join(directory, `${key.digest('hex')}.bin`);
+      if (existsSync(file)) {
+        const data = new Float32Array(new Uint8Array(readFileSync(file)).buffer);
+        return { frames: data.length / model.vocab.size, data };
+      }
+      const out = await model.infer(samples, expected);
+      writeFileSync(`${file}.part`, Buffer.from(out.data.buffer, out.data.byteOffset, out.data.byteLength));
+      renameSync(`${file}.part`, file);
+      return out;
+    },
+  };
 }
 
 const bare = (w: string) => w.toLowerCase().replace(/[^a-z']/g, '');
@@ -51,6 +80,43 @@ function focusPhones(result: AssessmentResult, item: PracticeItem, other: Practi
   return different.length ? different : mine.slice(Math.max(0, head - 1), head + 1);
 }
 
+/** (d) Sentences whose context pushes the model to "hear" the right word. */
+async function contextGroup(model: AcousticModel, voices: Voice[]): Promise<void> {
+  console.log('\n(d) Frases naturales: el contexto favorece la palabra correcta');
+  for (const set of ['dev', 'held'] as const) {
+    const totals = { detected: 0, dudoso: 0, missed: 0, rejected: 0, falseErrors: 0, pairs: 0 };
+    // The held-out half is only reported as totals, so it cannot guide the tuning.
+    const detail = set === 'dev' || process.argv.includes('--show-held');
+    for (const voice of voices) {
+      for (const item of CONTEXT_PAIRS.filter((p) => p.set === set)) {
+        const run = (said: string) =>
+          assess(model, config, parseWav(readFileSync(wavPath(voice.name, said))).samples, item.text, item.focus);
+        const right = await run(item.text);
+        const wrong = await run(item.say);
+        totals.pairs++;
+        const errors = flagged(right, 'error');
+        totals.falseErrors += errors.length;
+        if (errors.length && detail) console.log(`  ${short(voice).padEnd(6)} ${item.id.padEnd(8)} FALSO ERROR: ${errors.join('; ')}`);
+        const phones = wrong.kind === 'scored' ? (wrong.words.find((w) => bare(w.text) === bare(item.focus))?.phones ?? []) : [];
+        const verdict =
+          wrong.kind !== 'scored' ? 'rejected'
+          : phones.some((p) => p.status === 'error') ? 'detected'
+          : phones.some((p) => p.status === 'dudoso') ? 'dudoso'
+          : 'missed';
+        totals[verdict]++;
+        if (detail && (verdict !== 'detected' || verbose)) {
+          console.log(`  ${short(voice).padEnd(6)} ${item.id.padEnd(8)} dice «${item.say}» ${verdict}`);
+        }
+      }
+    }
+    console.log(
+      `  TOTAL (d, ${set === 'dev' ? 'desarrollo' : 'reservada'}): ${totals.detected}/${totals.pairs} detectados, ` +
+        `${totals.dudoso} dudosos, ${totals.missed} no detectados, ${totals.rejected} rechazados; ` +
+        `${totals.falseErrors} errores falsos en ${totals.pairs} frases correctas`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const started = Date.now();
   const voices = installedVoices();
@@ -58,17 +124,22 @@ async function main(): Promise<void> {
   const accented = voices.filter((v) => v.culture.startsWith('es-'));
   if (native.length === 0) throw new Error('No hay ninguna voz de Windows en inglés instalada.');
   const all = [...native, ...accented];
-  const created = synthesize(all.flatMap((v) => PRACTICE_ITEMS.map((i) => ({ voice: v.name, text: i.text }))));
+  const created = synthesize([
+    ...all.flatMap((v) => PRACTICE_ITEMS.map((i) => ({ voice: v.name, text: i.text }))),
+    ...native.flatMap((v) => CONTEXT_PAIRS.flatMap((p) => [p.text, p.say].map((text) => ({ voice: v.name, text })))),
+  ]);
   console.log(`Voces: ${all.map((v) => `${short(v)} (${v.culture})`).join(', ')}. WAV nuevos: ${created}. Caché: ${CACHE_DIR}`);
 
-  const model = await createModelProvider(modelDirectory(), false).get();
-  if (!model) throw new Error('El modelo no está instalado (npm run models:download).');
+  const loaded = await createModelProvider(modelDirectory(), false).get();
+  if (!loaded) throw new Error('El modelo no está instalado (npm run models:download).');
+  const { sha256 } = await modelStamp(join(modelDirectory(), 'model_int8.onnx'));
+  const model = cachedModel(loaded, sha256);
 
   const run = async (voice: Voice) => {
     const out: { item: PracticeItem; own: AssessmentResult; crossed: { other: PracticeItem; result: AssessmentResult }[] }[] = [];
     for (const item of PRACTICE_ITEMS) {
       const audio = parseWav(readFileSync(wavPath(voice.name, item.text))).samples;
-      const cached = memoised(model);
+      const cached = model;
       const own = await assess(cached, config, audio, item.text, item.focus);
       const crossed = [];
       if (voice.culture.startsWith('en-') && item.pair) {
@@ -81,6 +152,7 @@ async function main(): Promise<void> {
     return out;
   };
 
+  if (/[abc]/.test(groups)) {
   console.log('\n(a) Frases correctas, voces nativas: no deberían salir errores');
   const nativeRuns = [];
   let phrases = 0;
@@ -152,6 +224,8 @@ async function main(): Promise<void> {
     }
   }
   console.log(accented.length ? `  TOTAL (c): ${accentErrors} errores marcados en ${accentPhrases} frases` : '  (no hay voces es-* instaladas)');
+  }
+  if (groups.includes('d')) await contextGroup(model, native);
 
   console.log(`\nTiempo: ${((Date.now() - started) / 1000).toFixed(0)} s. Las voces sintéticas NO miden la precisión con personas reales.`);
 }

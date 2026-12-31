@@ -2,11 +2,14 @@ import { fileURLToPath } from 'node:url';
 import { fakeVocab, framesForTokens, logitsFromFrames, type Frame } from '../server/pronunciation/acoustic/fake.js';
 import type { AcousticModel } from '../server/pronunciation/acoustic/types.js';
 import { assess } from '../server/pronunciation/assess.js';
-import { loadScoringConfig } from '../server/pronunciation/config.js';
+import { loadScoringConfig, type ScoringConfig } from '../server/pronunciation/config.js';
 import type { AssessmentResult } from '../shared/types.js';
 
 export const vocab = fakeVocab();
-export const config = loadScoringConfig(fileURLToPath(new URL('../config/scoring.json', import.meta.url)));
+/** The file as shipped: only the calibrated confusions can be errors. */
+export const shipped = loadScoringConfig(fileURLToPath(new URL('../config/scoring.json', import.meta.url)));
+/** The engine without that restriction, so the scoring of every confusion can be tested. */
+export const config: ScoringConfig = { ...shipped, calibration: undefined };
 /** Lets the scoring tests use single words to isolate one sound at a time. */
 export const anyLength = { ...config, shortContext: { minWords: 0, minPhones: 0 } };
 

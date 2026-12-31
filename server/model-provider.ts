@@ -11,6 +11,8 @@ export interface ModelProvider {
   error(): string | null;
   /** null when the model is not available. */
   get(): Promise<AcousticModel | null>;
+  /** Frees the model's memory; the next get() loads it again. */
+  unload(): Promise<void>;
 }
 
 export function createModelProvider(directory: string, simulated: boolean): ModelProvider {
@@ -21,6 +23,11 @@ export function createModelProvider(directory: string, simulated: boolean): Mode
     simulated,
     installed: () => isInstalled(directory),
     error: () => failure,
+    async unload() {
+      const current = loading;
+      loading = null;
+      await (await current?.catch(() => null))?.release?.();
+    },
     async get() {
       if (simulated) return createFakeModel();
       if (!isInstalled(directory)) return null;

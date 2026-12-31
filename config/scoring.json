@@ -1,9 +1,26 @@
 {
-  "version": "2026-12-30.1",
+  "version": "2026-12-30.4",
   "calibrated": false,
   "shortContext": { "minWords": 3, "minPhones": 6 },
-  "comment": "Hand-picked conservative values, NOT calibrated on real speech. llr = ln P(confusion) - ln P(expected). gop = ln(evidence for expected / strongest competitor).",
+  "comment": "The thresholds outside calibration.rules are hand-picked and only decide what is shown as a doubt. conversation.extraLlr is 0: on the calibration speakers 1.5 removed 3 true corrections and no false one (with real transcripts 1.5 gained nothing either).",
   "defaults": { "errorLlr": 4, "doubtLlr": -0.7, "gopError": -1.6, "gopDoubt": -0.7, "insertionMassMin": 0.6 },
+  "calibration": {
+    "corpus": "L2-ARCTIC", "licence": "CC BY-NC 4.0", "date": "2026-12-30",
+    "fitSpeakers": ["EBVS", "MBMPS"], "testSpeakers": ["ERMS", "NJS"],
+    "comment": "Only these confusions may be reported as an error; every other one is at most 'dudoso'. Fitted on fitSpeakers only. Do not retune on testSpeakers. s-ending-deletion was removed after failing on EpaDB (other speakers).",
+    "supportLlr": -2,
+    "rules": {
+      "z-s": { "calibrated": true, "errorLlr": 0, "cropErrorLlr": 0 },
+      "th": { "calibrated": true, "errorLlr": 5, "cropErrorLlr": 5 },
+      "ed-deletion": { "calibrated": true, "errorLlr": 4, "cropErrorLlr": 0 }
+    }
+  },
+  "crop": {
+    "enabled": true, "marginMs": 100, "contextSounds": 1, "maxWords": 4, "conversationMaxWords": 2,
+    "errorLlr": 3, "gopError": -1.6, "supportLlr": -2,
+    "confusions": { "ae": { "supportLlr": 0 } }
+  },
+  "conversation": { "extraLlr": 0, "maxBadFraction": 0.5, "unconfirmable": ["ed-deletion"] },
   "confusions": {
     "deletion": { "errorLlr": 6 },
     "final-deletion": { "errorLlr": 6 },

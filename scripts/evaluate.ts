@@ -1,8 +1,14 @@
 /**
- * Usage: npm run evaluate -- --data <folder> [--manifest manifest.jsonl] [--fit --out fitted.json]
+ * Usage: npm run evaluate -- --data <folder> [--manifest manifest.jsonl] [--fit --out fitted.json] [--dump s.csv]
  * Thresholds are fitted on "calibration" speakers and reported on held-out "test" speakers only.
+ *
+ * npm run evaluate:l2arctic (or evaluate:epadb) [-- --mode practice|conversation] [--split calibration|test]
+ * [--speaker ID] [--extra N] [--data <folder>] reports the evaluator exactly as the app runs it on that
+ * corpus of Spanish speakers, per speaker, split and type. Model outputs are cached next to the corpus,
+ * outside the project.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createModelProvider } from '../server/model-provider.js';
@@ -16,6 +22,8 @@ import {
   TARGET_PRECISION, assertDisjointSpeakers, evaluate, fitThresholds, matchLabels, predict, type Sample,
 } from './lib/eval.js';
 import { parseManifest, type Entry } from './lib/manifest.js';
+import { printReport, scoreCorpus, type Mode } from './lib/corpus-report.js';
+import { cachedModel, modelStamp } from './lib/logit-cache.js';
 
 const { values } = parseArgs({
   options: {
@@ -23,16 +31,61 @@ const { values } = parseArgs({
     manifest: { type: 'string', default: 'manifest.jsonl' },
     fit: { type: 'boolean', default: false },
     out: { type: 'string' },
+    /** CSV with both scores (sentence and word-only) of every candidate of the test speakers. */
+    dump: { type: 'string' },
+    /** Report the evaluator as shipped instead of fitting or predicting thresholds. */
+    report: { type: 'boolean', default: false },
+    mode: { type: 'string' },
+    corpus: { type: 'string', default: 'l2arctic' },
+    split: { type: 'string' },
+    speaker: { type: 'string' },
+    /** Overrides conversation.extraLlr, to measure what it is worth. */
+    extra: { type: 'string' },
   },
 });
 
+/** Where each corpus keeps its manifest, and its cache of model outputs relative to that. */
+const CORPORA: Record<string, { folder: string; logits: string }> = {
+  l2arctic: { folder: 'l2arctic/corpus', logits: '../logits' },
+  epadb: { folder: 'epadb', logits: 'logits' },
+};
+
+async function reportCorpus(): Promise<void> {
+  const corpus = CORPORA[values.corpus!];
+  if (!corpus) throw new Error(`--corpus: ${Object.keys(CORPORA).join(' o ')}.`);
+  const folder = resolve(values.data ?? join(homedir(), 'english-data', corpus.folder));
+  let entries = parseManifest(readFileSync(resolve(folder, values.manifest!), 'utf8'));
+  assertDisjointSpeakers(entries);
+  if (values.split) entries = entries.filter((e) => e.split === values.split);
+  if (values.speaker) entries = entries.filter((e) => e.speaker === values.speaker);
+  const config = loadScoringConfig(join(projectRoot(), 'config', 'scoring.json'));
+  if (values.extra !== undefined) config.conversation.extraLlr = Number(values.extra);
+  const loaded = await createModelProvider(modelDirectory(), false).get();
+  if (!loaded) throw new Error('El modelo no está instalado (npm run models:download).');
+  const stamp = await modelStamp(join(modelDirectory(), 'model_int8.onnx'));
+  const model = cachedModel(loaded, resolve(folder, corpus.logits), stamp);
+  const modes: Mode[] = values.mode ? [values.mode as Mode] : ['practice', 'conversation'];
+  for (const mode of modes) {
+    const extra = mode === 'conversation' ? ` (extraLlr ${config.conversation.extraLlr}, texto de referencia)` : '';
+    console.log(`\n=== Modo ${mode === 'practice' ? 'práctica' : 'conversación'}${extra} ===`);
+    const { samples, rejected, failed } = await scoreCorpus(model, config, folder, entries, mode);
+    console.log(`${entries.length} grabaciones, ${rejected} rechazadas, ${failed} con fallo, ${samples.length} unidades`);
+    printReport(samples);
+  }
+}
+
 async function main(): Promise<void> {
-  if (!values.data) throw new Error('Uso: --data <carpeta> [--manifest m.jsonl] [--fit --out fitted.json]');
+  if (values.report) return reportCorpus();
+  if (!values.data) throw new Error('Uso: --data <carpeta> [--manifest m.jsonl] [--fit --out fitted.json] [--dump s.csv]');
   const folder = resolve(values.data);
   const entries = parseManifest(readFileSync(resolve(folder, values.manifest!), 'utf8'));
   assertDisjointSpeakers(entries);
 
   let config = loadScoringConfig(join(projectRoot(), 'config', 'scoring.json'));
+  // Offline there is no latency to protect: score every candidate word on its own too.
+  config.crop.maxWords = 1000;
+  // Fitting and predicting look at every confusion, not only the already calibrated ones.
+  config = { ...config, calibration: undefined };
   const model = await createModelProvider(modelDirectory(), false).get();
   if (!model) throw new Error('El modelo no está instalado (npm run models:download).');
 
@@ -77,6 +130,18 @@ async function main(): Promise<void> {
   }
 
   const test = await run('test');
+  if (values.dump) {
+    const rows = test.flatMap((s) =>
+      s.phone.scores.candidates.map((c) =>
+        [
+          s.phone.arpabet.join(' '), c.confusionId, c.llr, s.phone.scores.gop, c.secondSignal,
+          c.crop?.llr ?? '', c.crop?.gop ?? '', c.crop?.secondSignal ?? '', s.mispronounced, s.truth ?? '',
+        ].join(','),
+      ),
+    );
+    const header = 'arpabet,confusion,llr,gop,second,crop_llr,crop_gop,crop_second,mispronounced,truth';
+    writeFileSync(resolve(values.dump), [header, ...rows].join('\n') + '\n');
+  }
   const report = evaluate(test, (s) => (s.shortContext ? null : predict(s.phone, config)));
   const percent = (x: number | null) => (x === null ? 'n/d' : `${(x * 100).toFixed(1)}%`);
   const rows = Object.fromEntries(

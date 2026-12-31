@@ -1,3 +1,4 @@
+import { createStreamResampler } from '../../shared/pcm';
 import { resample } from '../../shared/resample';
 import { LIMITS } from '../../shared/types';
 import { encodeWav, parseWav } from '../../shared/wav';
@@ -79,4 +80,93 @@ export function play(samples: Float32Array, startMs = 0, endMs = Infinity): void
   current = new Audio(url);
   current.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
   void current.play();
+}
+
+export function playBlob(blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  current?.pause();
+  current = new Audio(url);
+  current.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+  void current.play();
+}
+
+export function stopPlayback(): void {
+  current?.pause();
+}
+
+/** Live microphone as 16 kHz mono chunks of about 100 ms. */
+export async function startStreaming(onChunk: (samples: Float32Array) => void): Promise<() => void> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  const context = new AudioContext();
+  const release = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (context.state !== 'closed') void context.close();
+  };
+  try {
+    await context.audioWorklet.addModule('/recorder-worklet.js');
+    const node = new AudioWorkletNode(context, 'recorder');
+    const convert = createStreamResampler(context.sampleRate, LIMITS.sampleRate);
+    node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+      const samples = convert(data);
+      if (samples.length) onChunk(samples);
+    };
+    context.createMediaStreamSource(stream).connect(node);
+    node.connect(context.destination);
+    await context.resume();
+    return release;
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
+/** Plays the tutor's sentences one after another, without gaps. */
+export function createPlayer() {
+  const context = new AudioContext();
+  const sources = new Set<AudioBufferSourceNode>();
+  let next = 0;
+  let drained: (() => void) | null = null;
+  const check = () => {
+    if (sources.size > 0 || !drained) return;
+    const done = drained;
+    drained = null;
+    done();
+  };
+  return {
+    enqueue(samples: Float32Array<ArrayBuffer>, sampleRate: number) {
+      void context.resume();
+      const buffer = context.createBuffer(1, Math.max(1, samples.length), sampleRate);
+      buffer.copyToChannel(samples, 0);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      next = Math.max(next, context.currentTime);
+      source.start(next);
+      next += buffer.duration;
+      sources.add(source);
+      source.onended = () => {
+        sources.delete(source);
+        check();
+      };
+    },
+    whenDrained(callback: () => void) {
+      drained = callback;
+      check();
+    },
+    stop() {
+      drained = null;
+      for (const source of sources) {
+        source.onended = null;
+        source.stop();
+      }
+      sources.clear();
+      next = 0;
+    },
+    close() {
+      this.stop();
+      void context.close();
+    },
+  };
 }
